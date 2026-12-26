@@ -1,11 +1,16 @@
 **REQ-001:**  
 *Általános követelmények*
 
-1. A projekt nyelve magyar, és egy webalkalmazás fejlesztésére irányul, amelynek neve: Mezőgazdasági Adatkezelő és Információs Rendszer. Rövidítve: MAIR.   
-2. Várható terhelés: A weboldal csak néhány felhasználó számára készül, és célja a mezőgazdasági termelésre, a földterületekre és a pénzügyekre vonatkozó adatok tárolása, feldolgozása, összegzése és vezetői döntéshozatal támogatása.  
-3. Elérhetőség: A weboldal elérhető az internet felől, ezért az adminisztratív funkciókat felhasználói fiókkal kell védeni.  
-4. Architektúra: Az applikáció az adatok tárolásához adatbázist használ, és egy Raspberry Pi5 8Gb eszközön fut.   
-5. Design: A webalkalmazás megjelenését web böngészőre és mobiltelefonra is optimalizálni kell.
+REQ-001-01. A projekt nyelve magyar, és egy webalkalmazás fejlesztésére irányul, amelynek neve: Mezőgazdasági Adatkezelő és Információs Rendszer. Rövidítve: MAIR.   
+REQ-001-02. Várható terhelés: A weboldal csak néhány felhasználó számára készül, és célja a mezőgazdasági termelésre, a földterületekre és a pénzügyekre vonatkozó adatok tárolása, feldolgozása, összegzése és vezetői döntéshozatal támogatása.  
+REQ-001-03. Elérhetőség: A weboldal elérhető az internet felől, ezért az adminisztratív és felhasználói funkciókat felhasználói fiókkal kell védeni.  
+REQ-001-04. Architektúra: Az applikáció az adatok tárolásához adatbázist használ, és egy Raspberry Pi5 8Gb eszközön fut.   
+REQ-001-05. Design: A webalkalmazás megjelenését web böngészőre és mobiltelefonra is optimalizálni kell.
+REQ-001-06. A főoldalon kerülnek megjelenítésre a következő statisztikai adatok:
+- tárolt számlák darabszáma,
+- a trárolt számlák bruttó végösszegének összegzett adata,
+- a tárolt termőterületek darabszáma és összesített területi adata (ha, m2),
+- a tárolt partnerek darabszáma.
 
 **REQ-002**:  
 Funkció: Felhasználókezelés  
@@ -18,21 +23,28 @@ A weboldal 3 felhasználói jogosultsági szintet különböztet meg:
 2. Felhasználó / User  
 3. Rendszergazda / Administrator (Admin)
 
-Amennyiben a weboldal még nem rendelkezik regisztrált felhasználóval, akkor az első betöltéskor új felhasználó regisztrációját kéri, amely Admin szintű.  Amíg ez nem történik meg a webalkalmazás egyetlen funkciója sem használható.   
+Amennyiben a weboldal még nem rendelkezik regisztrált felhasználóval, akkor az első betöltéskor új felhasználó regisztrációját kéri, amely Admin szintű.  Amíg ez nem történik meg a webalkalmazás egyetlen funkciója sem használható. Az első regisztrációhoz egyszer használatos telepítői kód szükséges.  
 A web applikációban regisztrált felhasználói bejelentkezés hiányában kizárólag Vendég jogosultsággal használhatók a funkciók.  
 Az Admin szintű felhasználó felhasználókezelői jogosultságai:
 
 - beállíthatja más felhasználó jogosultsági szintjét,   
 - jelszó visszaállítás,  
-- új felhasználó hozzáadása.
+- új felhasználó hozzáadása,
+- aktív és inaktív felhasználók listázása,
+- profil reaktiválása és inaktiválása (törlése),
+- profil végleges törlése.
 
 Az Admin szintű felhasználó számára elérhető az adminisztrációs felület, amelynek egyik funkciója a felhasználókezelés.
 
-Az Admin szintű felhasználó mindenhez hozzáférhet, amihez a User és a Guest. A User szintű felhasználó mindenhez hozzáférhet, amihez a Guest.
+REQ-002-01. Az Admin szintű felhasználó mindenhez hozzáférhet, amihez a User és a Guest. A User szintű felhasználó mindenhez hozzáférhet, amihez a Guest.
 
-Az applikáció a következő adatokat tárolja a felhasználóról (felhasználói profil): név, email cím, jelszó, felhasználói szint (User vagy Admin). 
+REQ-002-02. Az applikáció a következő adatokat tárolja a felhasználóról (felhasználói profil): név, email cím, jelszó, felhasználói szint (User vagy Admin). 
 
-A jelszó követelmény: minimum 5 karakter hosszúságú, melyből legalább egy nagybetű és legalább egy szám.
+REQ-002-03. A Vendég típusú felhasználó kizárólag a föoldalon megjelenített statisztikákat jogosult megnézni. 
+
+REQ-002-04. A jelszó követelmény: minimum 8 karakter hosszúságú, melyből legalább egy nagybetű és legalább egy szám.
+
+REQ-002-05. Az utolsó aktív Admin fiókja nem törölhető, jogosultsága nem csökkenthető.
 
 **REQ-003:**  
 Funkció: Számlaadat import  
@@ -125,9 +137,9 @@ A MAIR a saját adatbázisában az alábbi számlaadatokat tárolja:
   * Tétel teljesítés dátuma  
   * Nincs felszámított áfa az áfa törvény 17\. § alapján
 
-A számlaszám egyedi kulcsadat, vagyis nem lehet az adatbázisban két olyan számla, amelynek megegyezik a számlaszáma.
+A számlaszám  és adószám együttese kulcsadat, vagyis nem lehet az adatbázisban két olyan számla, amelynek megegyezik a számlaszáma és az kiállító (bejövő számlák esetén az eladó) adószáma.
 
-Az azonos számlaszámon az adatkapcsolat vagy állomány feltöltés útján később importált adatok felülírják a már meglévő adatokat.
+Az azonos számlaszámon és kiállítói adószámon az adatkapcsolat vagy állomány feltöltés útján később importált adatok felülírják a már meglévő adatokat.
 
 REQ-003-02. Számlaadatok letöltése API hívás útján:
 
@@ -147,7 +159,7 @@ Valamennyi számlaadatra vonatkozó követelmény és a NAV Online Számla rends
 * docs\\NAVOnlineSzamla\\OSA Schemas\_v3\\invoiceApi.xsd  
 * docs\\NAVOnlineSzamla\\OSA Schemas\_v3\\invoiceAnnulment.xsd
 
-A MAIR a NAV-tól a User által ezen a felületen beállított gyakorisággal letölti a gazdálkodói profil szerinti Gazdálkodó előző hónapban beérkező számláit. 
+A User kezdeményezheti az API kapcsolat útján történő adatimportot. A User ehhez megadja azt az időintervallumot (dátumokat), amely tartalmazza az importálandó számlák kiállítási dátumát. A User által megadott időintervallum kezdő és végdátuma is beleszámít az importálás cél intervallumába. 
 
 A MAIR a kapott teljes, eredeti válaszállományt változatlanul, visszakereshetően tárolja, a séma/verzió, lekérdezési időpont és azonosítók megőrzésével. Az alkalmazás által használt mezők ebből külön feldolgozhatók; a feldolgozás nem helyettesítheti az eredeti adat megőrzését. 
 
@@ -180,12 +192,15 @@ REQ-003-05. Importált számlák listázása
 Az importált számlák a MAIR-ban listázhatóak, az egyes adatmezők szerint sorba rendezhetőek és kereshetőek. A User az importált számlákat törölheti. Egy számla törlése nem jelenti a számla adatbázisból való törlését, csak a “Törölt” (isDeleted) mező beállítását.   
 Amennyiben egy számla törölt jelölésű, és egy User által indított import-ban szerepel a számla (számlaszám egyezik), akkor a törölt jelzést az alkalmazás eltávolítja, és a számla adatai az import adatokkal felülíródnak.
 
+REQ-003-06. A számlatörzs valamennyi adata meglévő gazdálkodói profilhoz kötött, anélkül a számla import funkció nem használható.
+
 **REQ-004:**  
 Funkció: Mezőgazdasági ingatlanok alapnyilvántartása  
 Helye a menüstruktúrában: Adminisztráció \-\> Mezőgazdasági ingatlanok alapnyilvántartása  
 Jogosultsági szint: Admin  
 Leírás:   
-A MAIR funkcióihoz szükség van a gazdaságban lévő termőföldek, erdők és egyéb, hasznosítás alatt álló ingatlanok fő adatainak nyilvántartása.   
+A MAIR funkcióihoz szükség van a gazdaságban lévő termőföldek, erdők és egyéb, hasznosítás alatt álló ingatlanok fő adatainak nyilvántartása. Az adatok forrása az állami ingatlan-nyilvántartás, az adatokat az Admin szintű felhasználó tölti fel. Az ingatlan alapnyilvántartás, mint törzsadat nyilvántartás, közös a MAIR valamennyi felhasználója között, nem kötődik felhasználói profilhoz, hanem valamennyi felhasználó által használható adathalmaz.
+
 A MAIR tartalmazza egy ingatlanra vonatkozóan az ingatlan-nyilvántartás szerinti leíró (alap) adatokat, amelyek:
 
 - település,  
@@ -233,7 +248,7 @@ Az ingatlanok egy gazdálkodói profilhoz tartoznak, adott gazdálkodói profil 
 
 REQ-005-03. Termőföldek listázása
 
-A termőföldek ezen a felületen a User által megadott dátumra vonatkozóan listázhatóak, amely listában a dátum szerint jelennek meg a használati jogcímekre és az egységes kérelemre vonatkozó adatok. Amennyiben a User által megadott dátumon nincs tárolt használati jogcím, akkor az adott ingatlan a listában nem jelenik meg. 
+A termőföldek ezen a felületen a User által megadott dátumra vonatkozóan listázhatóak, amely listában a dátum szerint jelennek meg a használati jogcímekre vonatkozó adatok. Amennyiben a User által megadott dátumon nincs tárolt használati jogcím, akkor az adott ingatlan a listában nem jelenik meg. 
 
 REQ-005-04. Tömeges feltöltés
 
@@ -241,7 +256,7 @@ A használatra vonatkozó adatok excel fájlból tölthetők fel.
 Minta excel fájl: docs\\product\\Termőföld\_használati\_import.xlsx
 
 **REQ-006**:  
-Funkció: Mezőgazdasági gázolaj-felhasználás jövedéki adójának visszaigénylésével kapcsolatos adóbevallás elkészítése és benyújtása  
+Funkció: Mezőgazdasági gázolaj-felhasználás jövedéki adójának visszaigénylésével kapcsolatos adóbevallás 
 Helye a menüstruktúrában: Adózás \-\> Gázolaj jövedékiadó visszatérítés  
 Jogosultsági szint: User  
 Leírás: A webalkalmazás egyik adózással kapcsolatos funkciója a mezőgazdasági gázolaj visszatérítéshez kapcsolódó bevallás beküldése állományokban feltöltött vagy adatkapcsolat útján letöltött számla adatok alapján. Ez a funkció csak regisztrált felhasználó (User) számára érhető el.
@@ -290,9 +305,7 @@ REQ-006-03. Bevallás adatok exportálása
 
 A MAIR által előállított XML formátumú bevallást a felhasználó egy gombnyomással letöltheti.
 
-REQ-006-04. NAV ONYA adatkapcsolat
-
-A NAV M2M kapcsolat kialakítása jövőbeli funkció lesz.
+REQ-006-04. Valamennyi bevallásadat gazdálkodói profilhoz kötött, meglévő gazdálkodói profil hiányában a bevallás funkció nem használható.
 
 **REQ-007**:  
 Funkció: Partnernyilvántartás  
@@ -310,20 +323,22 @@ A MAIR saját nyilvántartásban (adatbázisban) tárolja a REQ-003 követelmén
 * Eladó települése  
 * Eladó többi címadata
 
-A partnernyilvántartásban egy partner csak egyszer szerepelhet, amely során az Eladó adószáma (törzsszám) oszlopot kell figyelembe venni, azaz ebben az oszlopban csak egyedi értékek szerepelhetnek. 
+REQ-007-01. A partnernyilvántartásban egy partner csak egyszer szerepelhet, amely során az Eladó adószáma (törzsszám) oszlopot kell figyelembe venni, azaz ebben az oszlopban csak egyedi értékek szerepelhetnek. 
 
-A User kezelheti a partnereket, azaz hozzáadhat, törölhet vagy módosíthatja az adatait.
+REQ-007-02. A User kezelheti a partnereket, azaz hozzáadhat, törölhet vagy módosíthatja az adatait.
+
+REQ-007-03. A pertnernyilvántartás valamennyi adata felhasználói profilhoz kötött. 
 
 **REQ-008**:  
 Funkció: Gazdálkodói Profil  
 Helye a menüstruktúrában: Felhasználói fiók \-\> Gazdálkodói profil  
 Jogosultsági szint: User  
 Leírás:  
-A gazdálkodói profil a felhasználóhoz tartozó adategyüttes, amelynek felhasználásával a MAIR kezeli az adatokat. Minden a MAIR-ban tárolt adat gazdálkodói profilhoz kapcsolódik.
+A gazdálkodói profil a felhasználóhoz tartozó adategyüttes, amelynek felhasználásával a MAIR a felhasználót gazdálkodóként azonosítja az állami szervek előtt.
 
 A MAIR a gazdálkodói profilban tárolja azokat az adatokat, amelyek a gazdálkodót az állami szervek előtt azonosítják és amelyek felhasználásával a MAIR adatkapcsolatot kezdeményezhet állami informatikai rendszerekkel. 
 
-Egy User szintű felhasználóhoz egy gazdálkodói profil tartozhat. Az Admin szintű felhasználó kiválaszthatja, hogy melyik gazdálkodói profillal dolgozik. Alapesetben az Admin számára automatikusan az adatbázisban első helyen tárolt gazdálkodói profil van kiválasztva, de ha mást választ, a választását a MAIR eltárolja az adatbázisban.
+A gazdálkodói profilt a User hozza létre. Egy User szintű felhasználóhoz egy gazdálkodói profil tartozhat és fordítva, egy gazdálkodói profil csak egy User felhasználóhoz tartozhat. 
 
 A következő adatokat tartalmazza (a : után a common.xsd sémadefiníció szerinti alkalmazandó formátum megnevezése szerepel):
 
@@ -358,9 +373,6 @@ A következő adatokat tartalmazza (a : után a common.xsd sémadefiníció szer
 
 Ezeken felül itt kell megadni a NAV Online Számla adatkapcsolathoz, valamin az ONYA / NAV M2M kapcsolathoz szükséges azonosítókat is.
 
-Az Admin jogosult felvenni új gazdálkodót az adatai megadásával és kiválasztani egyet, amelynek adatait a MAIR használja a funkciók kivitelezéséhez.
-
-Amíg nincs kijelölt gazdálkodó, a MAIR egyik funkciója sem használható a felhasználókezelés és a gazdálkodói partnernyilvántartáson kívül.
 
 **REQ-009**:  
 Funkció: Felhasználói profil szerkesztése  
@@ -369,5 +381,5 @@ Jogosultsági szint: User
 Leírás:  
 A User ebben a menüpontban szerkesztheti az adatait, módosíthatja jelszavát, törölheti fiókját.  
 Fiók törlése esetén a hozzá tartozó gazdálkodói profil is törlődik.  
-Törlés esetén az adatok nem törlődnek az adatbázisból, csak a törölt jelzés kerül beállításra. Az Amin a törölt profilokat is látja.  
+Törlés esetén az adatok nem törlődnek az adatbázisból, csak a törölt (inaktív) jelzés kerül beállításra. Az Admin a törölt profilokat is látja és reaktiválhatja, illetve a végleges törlést is elvégezheti.  
 Javaslat: a “felhasználói fiók” menüpont a felhasználói avatárra kattintással is elérhető.
