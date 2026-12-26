@@ -6,11 +6,12 @@ REQ-001-02. Várható terhelés: A weboldal csak néhány felhasználó számár
 REQ-001-03. Elérhetőség: A weboldal elérhető az internet felől, ezért az adminisztratív és felhasználói funkciókat felhasználói fiókkal kell védeni.  
 REQ-001-04. Architektúra: Az applikáció az adatok tárolásához adatbázist használ, és egy Raspberry Pi5 8Gb eszközön fut.   
 REQ-001-05. Design: A webalkalmazás megjelenését web böngészőre és mobiltelefonra is optimalizálni kell.
-REQ-001-06. A főoldalon kerülnek megjelenítésre a következő statisztikai adatok:
+REQ-001-06. A főoldalon kerülnek megjelenítésre a bejelentkezett felhasználó számára a saját gazdaságával kapcsolatban tárolt adatok alapján a következő statisztikai adatok:
 - tárolt számlák darabszáma,
 - a trárolt számlák bruttó végösszegének összegzett adata,
 - a tárolt termőterületek darabszáma és összesített területi adata (ha, m2),
 - a tárolt partnerek darabszáma.
+REQ-001-07. A felhasználói regisztrációhoz belépési azonosítóként a felhasználó email címét kell megadni, valamint a jelszót kétszer. 
 
 **REQ-002**:  
 Funkció: Felhasználókezelés  
@@ -37,14 +38,12 @@ Az Admin szintű felhasználó felhasználókezelői jogosultságai:
 Az Admin szintű felhasználó számára elérhető az adminisztrációs felület, amelynek egyik funkciója a felhasználókezelés.
 
 REQ-002-01. Az Admin szintű felhasználó mindenhez hozzáférhet, amihez a User és a Guest. A User szintű felhasználó mindenhez hozzáférhet, amihez a Guest.
-
 REQ-002-02. Az applikáció a következő adatokat tárolja a felhasználóról (felhasználói profil): név, email cím, jelszó, felhasználói szint (User vagy Admin). 
-
-REQ-002-03. A Vendég típusú felhasználó kizárólag a föoldalon megjelenített statisztikákat jogosult megnézni. 
-
+REQ-002-03. A Vendég típusú felhasználó kizárólag a bejelentkezési oldalt tekintheti meg. 
 REQ-002-04. A jelszó követelmény: minimum 8 karakter hosszúságú, melyből legalább egy nagybetű és legalább egy szám.
-
 REQ-002-05. Az utolsó aktív Admin fiókja nem törölhető, jogosultsága nem csökkenthető.
+REQ-002-06. Jelszó visszaállítás esetén a felhasználónak a MAIR új, véletlenszerű jelszót generál, amit elküld a belépési azonoítóként használt email címre. Jelszó visszaállítást követően történő belépésnél kötelezően jelszómódosítást követel meg a rendszer.
+REQ-002-07. A felhasználói profil végleges törlése esetén a profilhoz kapcsolt gazdálkodó profil, és az ezekhez kapcsolt valamennyi adat véglegesen törlődik a rendszerből. Végleges törlést csak Admin szintű felhasználó indíthat.
 
 **REQ-003:**  
 Funkció: Számlaadat import  
@@ -179,7 +178,7 @@ Decimális szám: fix- vagy lebegőpontos ábrázolású szám
 * szöveg esetén üres szövegként,  
 * ország és pénznem kód esetén üres mezőként.
 
-A tételsorokat és fejléc adatsorokat a számla sorszáma köti össze. Egy fejléc egy számla, mint számviteli bizonylat fő adatait tartalmazza, és egy számlához egy vagy több tételsor tartozhat.
+A tételsorokat és fejléc adatsorokat a számla sorszáma és a számla kiállítójának adószáma (törzsszáma) köti össze. Egy fejléc egy számla, mint számviteli bizonylat fő adatait tartalmazza, és egy számlához egy vagy több tételsor tartozhat.
 
 Minta excel fájl elérhetősége:  
 docs\\NAVOnlineSzamla\\ListaExport\_20261207204555\_77976206\_BE\_TELJES.xlsx
@@ -190,7 +189,7 @@ Az adatkapcsolat és állomány feltöltés útján csak a bejövő számlák le
 REQ-003-05. Importált számlák listázása
 
 Az importált számlák a MAIR-ban listázhatóak, az egyes adatmezők szerint sorba rendezhetőek és kereshetőek. A User az importált számlákat törölheti. Egy számla törlése nem jelenti a számla adatbázisból való törlését, csak a “Törölt” (isDeleted) mező beállítását.   
-Amennyiben egy számla törölt jelölésű, és egy User által indított import-ban szerepel a számla (számlaszám egyezik), akkor a törölt jelzést az alkalmazás eltávolítja, és a számla adatai az import adatokkal felülíródnak.
+Amennyiben egy számla törölt jelölésű, és egy User által indított import-ban szerepel a számla (számlaszám és a számla kiállítójának adószáma egyezik), akkor a törölt jelzést az alkalmazás eltávolítja, és a számla adatai az import adatokkal felülíródnak.
 
 REQ-003-06. A számlatörzs valamennyi adata meglévő gazdálkodói profilhoz kötött, anélkül a számla import funkció nem használható.
 
@@ -240,11 +239,11 @@ Egy ingatlanhoz legalább egy használati időszakot rögzíteni kell, amely az 
 * használat vége (dátum, haszonbérlet esetén kötelező)  
 * használat aránya (értéke legfeljebb 1, tört számban adható meg, pl. 32/165, megadása kötelező)
 
-Egy helyrajzi szám többször szerepelhet a használati nyilvántartásban, de egy helyrajzi számhoz nem lehet átfedő használati időtartamot rögzíteni. A használat időtartamába a kezdő és végdátumok beletartoznak.
+Egy helyrajzi szám - település páros többször szerepelhet a használati nyilvántartásban, de ugyanazon helyrajzi szám - település pároshozhoz nem lehet átfedő használati időtartamot rögzíteni. A használat időtartamába a kezdő és végdátumok beletartoznak.
 
 REQ-005-02. Gazdálkodói profilhoz kötöttség
 
-Az ingatlanok egy gazdálkodói profilhoz tartoznak, adott gazdálkodói profil alatt felvitt ingatlanok adatai csak annál a profilnál kerülnek felhasználásra ahol azokra az implementált funkciók alapján szükség van.
+Az ingatlanhasználati adatok egy gazdálkodói profilhoz tartoznak, adott gazdálkodói profil alatt felvitt használati adatok csak annál a profilnál kerülnek felhasználásra, ahol azokra az implementált funkciók alapján szükség van.
 
 REQ-005-03. Termőföldek listázása
 
@@ -259,7 +258,7 @@ Minta excel fájl: docs\\product\\Termőföld\_használati\_import.xlsx
 Funkció: Mezőgazdasági gázolaj-felhasználás jövedéki adójának visszaigénylésével kapcsolatos adóbevallás 
 Helye a menüstruktúrában: Adózás \-\> Gázolaj jövedékiadó visszatérítés  
 Jogosultsági szint: User  
-Leírás: A webalkalmazás egyik adózással kapcsolatos funkciója a mezőgazdasági gázolaj visszatérítéshez kapcsolódó bevallás beküldése állományokban feltöltött vagy adatkapcsolat útján letöltött számla adatok alapján. Ez a funkció csak regisztrált felhasználó (User) számára érhető el.
+Leírás: A webalkalmazás egyik adózással kapcsolatos funkciója a mezőgazdasági gázolaj visszatérítéshez kapcsolódó bevallás elkészítése állományokban feltöltött vagy adatkapcsolat útján letöltött számla adatok alapján. Ez a funkció csak regisztrált felhasználó (User) számára érhető el.
 
 A bevallás neve: BEV\_J04. Információk a bevallással kapcsolatban:
 
@@ -338,7 +337,7 @@ A gazdálkodói profil a felhasználóhoz tartozó adategyüttes, amelynek felha
 
 A MAIR a gazdálkodói profilban tárolja azokat az adatokat, amelyek a gazdálkodót az állami szervek előtt azonosítják és amelyek felhasználásával a MAIR adatkapcsolatot kezdeményezhet állami informatikai rendszerekkel. 
 
-A gazdálkodói profilt a User hozza létre. Egy User szintű felhasználóhoz egy gazdálkodói profil tartozhat és fordítva, egy gazdálkodói profil csak egy User felhasználóhoz tartozhat. 
+A gazdálkodói profilt User vagy Admin szintű felhasználó hozzhat létre. Egy User vagy Admin szintű felhasználóhoz egy gazdálkodói profil tartozhat és fordítva, egy gazdálkodói profil csak egy User vagy Admin felhasználóhoz tartozhat. 
 
 A következő adatokat tartalmazza (a : után a common.xsd sémadefiníció szerinti alkalmazandó formátum megnevezése szerepel):
 
@@ -372,6 +371,8 @@ A következő adatokat tartalmazza (a : után a common.xsd sémadefiníció szer
 * NÉBIH tevékenység azonosító: SimpleText50NotBlankType
 
 Ezeken felül itt kell megadni a NAV Online Számla adatkapcsolathoz, valamin az ONYA / NAV M2M kapcsolathoz szükséges azonosítókat is.
+
+Kötelező adatok, amelyek nélkül a gazdálkodói profil nem menthető: vezetéknév, keresztnév, adószám részei, lakcím részei, adóazonosító jel.
 
 
 **REQ-009**:  
