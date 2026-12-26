@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?><nyomtatvanyok xmlns="http://www.apeh.hu/abev/nyomtatvanyok/2005/01">
+   <abev>
+      <hibakszama>0</hibakszama>
+      <hash>2cd8bdb940ea6aad06cd01841df0b01fdc5fe21a</hash>
+      <programverzio>v.10.0.0</programverzio>
+   </abev>
+   <nyomtatvany>
+      <nyomtatvanyinformacio>
+         <nyomtatvanyazonosito>BEV_J04</nyomtatvanyazonosito>
+         <nyomtatvanyverzio>40.16</nyomtatvanyverzio>
+         <adozo>
+            <nev>Teszt Jakab</nev>
+            <adoazonosito>8888888888</adoazonosito>
+         </adozo>
+      </nyomtatvanyinformacio>
+      <mezok>
+         <mezo eazon="0A0001D012A">Teszt Jakab</mezo>
+         <mezo eazon="0A0001D013A">1007</mezo>
+         <mezo eazon="0A0001D014A">Budapest</mezo>
+         <mezo eazon="0A0001D015A">utca</mezo>
+         <mezo eazon="0A0001D016A">1</mezo>
+         <mezo eazon="0A0001D017A">1</mezo>
+         <mezo eazon="0A0001D020A">8888888888</mezo>
+         <mezo eazon="0A0001D021A">Őstermelői adószám</mezo>
+         <mezo eazon="0A0001D022A">11111111</mezo>
+         <mezo eazon="0A0001D030A">FIX</mezo>
+         <mezo eazon="0A0001E524A">Ügyintéző Péter</mezo>
+         <mezo eazon="0A0001E525A">1111111111111111111111111111111111111111</mezo>
+         <mezo eazon="0A0001E527A">Köztér</mezo>
+         <mezo eazon="0A0001E528A">É</mezo>
+         <mezo eazon="0A0001E529A">L</mezo>
+         <mezo eazon="0A0001E530A">2</mezo>
+         <mezo eazon="0A0001E654A">1000000000</mezo>
+         <mezo eazon="0A0001F50037A">X</mezo>
+         <mezo eazon="0A0001F50652A">1</mezo>
+         <mezo eazon="0A0001F516A">2025</mezo>
+         <mezo eazon="0A0001F517A">1</mezo>
+         <mezo eazon="0A0001F518A">12</mezo>
+         <mezo eazon="0A0001G50013A">1111111111111111</mezo>
+         <mezo eazon="0A0001G50820A">OCSG00071932</mezo>
+         <mezo eazon="0A0001G50899A">N</mezo>
+         <mezo eazon="0A0001G50900A">N</mezo>
+         <mezo eazon="0A0001G514A">11111111</mezo>
+         <mezo eazon="0A0001G531A">Pénzforgalmi szolgáltató</mezo>
+         <mezo eazon="0A0001H515A">X</mezo>
+         <mezo eazon="0A0001I510A">8888888888</mezo>
+         <mezo eazon="0C0001B0001AA">100.00</mezo>
+         <mezo eazon="0C0001B0001BA">12</mezo>
+         <mezo eazon="0C0001B0001TA">1</mezo>
+         <mezo eazon="0C0001B001A">110</mezo>
+         <mezo eazon="0C0001B002A">120</mezo>
+         <mezo eazon="0C0001B003A">130</mezo>
+         <mezo eazon="0C0001B004A">140</mezo>
+         <mezo eazon="0C0001B005A">150</mezo>
+         <mezo eazon="0C0001B006A">12</mezo>
+         <mezo eazon="0C0001B008A">0</mezo>
+         <mezo eazon="0C0001B009A">0</mezo>
+         <mezo eazon="0C0001B010A">0</mezo>
+         <mezo eazon="0C0001B011A">100</mezo>
+         <mezo eazon="0C0001B012A">0.00</mezo>
+         <mezo eazon="0C0001B013A">0.00</mezo>
+         <mezo eazon="0C0001B014A">0.00</mezo>
+         <mezo eazon="0C0001B015A">0.00</mezo>
+         <mezo eazon="0C0001C0001MA">100</mezo>
+         <mezo eazon="0C0001C0001OA">9700</mezo>
+         <mezo eazon="0C0001C0001PA">7760.00</mezo>
+         <mezo eazon="0C0001C0001QA">0.00</mezo>
+         <mezo eazon="0C0001C0001RA">7760.00</mezo>
+         <mezo eazon="0C0001C0001SA">7760</mezo>
+         <mezo eazon="0C0001C0002MA">0.00</mezo>
+         <mezo eazon="0C0001C0002OA">0.00</mezo>
+         <mezo eazon="0C0001C0002SA">0</mezo>
+         <mezo eazon="0C0001C0003MA">0.00</mezo>
+         <mezo eazon="0C0001C0003OA">0.00</mezo>
+         <mezo eazon="0C0001C0003SA">0</mezo>
+         <mezo eazon="0C0001C0004MA">0.00</mezo>
+         <mezo eazon="0C0001C0004OA">0.00</mezo>
+         <mezo eazon="0C0001C0004SA">0</mezo>
+         <mezo eazon="0C0001C0005MA">0.00</mezo>
+         <mezo eazon="0C0001C0005OA">0.00</mezo>
+         <mezo eazon="0C0001C0005SA">0</mezo>
+         <mezo eazon="0C0001C001A">7760</mezo>
+         <mezo eazon="0C0001C50905A">8888888888</mezo>
+         <mezo eazon="0D0001A0001AA">2025</mezo>
+         <mezo eazon="0D0001A0001BA">7760.00</mezo>
+         <mezo eazon="0D0001A0001CA">155.16</mezo>
+         <mezo eazon="0D0001A0001DA">1204042</mezo>
+         <mezo eazon="0D0001A0001GA">Teszt Jakab</mezo>
+         <mezo eazon="0D0001A0001HA">8888888888</mezo>
+         <mezo eazon="0D0001A001A">1204000</mezo>
+         <mezo eazon="0D0001A0100ZA">7760</mezo>
+         <mezo eazon="0D0001B50862A">0</mezo>
+         <mezo eazon="0D0001B50863A">0</mezo>
+         <mezo eazon="0D0001B50864A">0</mezo>
+         <mezo eazon="0E0001A0001AA">11111111</mezo>
+         <mezo eazon="0E0001A0001BA">SZAMLA0001</mezo>
+         <mezo eazon="0E0001A0001CA">20261218</mezo>
+         <mezo eazon="0E0001A0001DA">5000.00</mezo>
+         <mezo eazon="0E0001A0001EA">360000</mezo>
+         <mezo eazon="0E0001A0001FA">G</mezo>
+         <mezo eazon="0E0001A0001GA">016</mezo>
+         <mezo eazon="0E0001A0002AA">11111111</mezo>
+         <mezo eazon="0E0001A0002BA">SZAMLA0002</mezo>
+         <mezo eazon="0E0001A0002CA">20261216</mezo>
+         <mezo eazon="0E0001A0002DA">1200.00</mezo>
+         <mezo eazon="0E0001A0002EA">60600</mezo>
+         <mezo eazon="0E0001A0002FA">G</mezo>
+         <mezo eazon="0E0001A0002GA">016</mezo>
+         <mezo eazon="0E0001A0003AA">11111111</mezo>
+         <mezo eazon="0E0001A0003BA">SZAMLA0003</mezo>
+         <mezo eazon="0E0001A0003CA">20261217</mezo>
+         <mezo eazon="0E0001A0003DA">1560.00</mezo>
+         <mezo eazon="0E0001A0003EA">90200</mezo>
+         <mezo eazon="0E0001A0003FA">G</mezo>
+         <mezo eazon="0E0001A0003GA">016</mezo>
+         <mezo eazon="0E0001A0019DA">7760</mezo>
+         <mezo eazon="0E0001A0019EA">510800</mezo>
+         <mezo eazon="0E0001A001A">Teszt Jakab</mezo>
+         <mezo eazon="0E0001A0020DA">7760</mezo>
+         <mezo eazon="0E0001A0020EA">510800</mezo>
+         <mezo eazon="0E0001A002A">8888888888</mezo>
+         <mezo eazon="0E0001A004A">1</mezo>
+         <mezo eazon="0E0001A50591A">20261218</mezo>
+         <mezo eazon="0E0001A50592A">20261216</mezo>
+         <mezo eazon="0E0001A50593A">20261217</mezo>
+         <mezo eazon="0E0001A50609A">5000.00</mezo>
+         <mezo eazon="0E0001A50610A">1200.00</mezo>
+         <mezo eazon="0E0001A50611A">1560.00</mezo>
+         <mezo eazon="0E0001A50627A">7760</mezo>
+         <mezo eazon="0E0001A50628A">7760</mezo>
+         <mezo eazon="0E0001A50649A">1000000000</mezo>
+         <mezo eazon="0H0001B666A">Teszt Jakab</mezo>
+         <mezo eazon="0H0001B667A">8888888888</mezo>
+         <mezo eazon="0H0001B669A">1000000000</mezo>
+         <mezo eazon="0H0001B670A">1</mezo>
+         <mezo eazon="0H0001C50171A">Lócs</mezo>
+         <mezo eazon="0H0001C50172A">036/3</mezo>
+         <mezo eazon="0H0001C50173A">NAK Magyar Agrár-, Élelmiszergazdasági és Vidékfejlesztési Kamara</mezo>
+         <mezo eazon="0H0001C50174A">110</mezo>
+         <mezo eazon="0H0001C50175A">52.00</mezo>
+         <mezo eazon="0H0001C50181A">2020</mezo>
+         <mezo eazon="0H0001C50182A">01</mezo>
+         <mezo eazon="0H0001C50185A">Lócs</mezo>
+         <mezo eazon="0H0001C50186A">036/4</mezo>
+         <mezo eazon="0H0001C50187A">NAK Magyar Agrár-, Élelmiszergazdasági és Vidékfejlesztési Kamara</mezo>
+         <mezo eazon="0H0001C50188A">110</mezo>
+         <mezo eazon="0H0001C50189A">48.00</mezo>
+         <mezo eazon="0H0001C50191A">2021</mezo>
+         <mezo eazon="0H0001C50192A">01</mezo>
+         <mezo eazon="0H0001C50193A">2032</mezo>
+         <mezo eazon="0H0001C50194A">01</mezo>
+         <mezo eazon="0H0001C50715A">100</mezo>
+         <mezo eazon="0H0001C50716A">100</mezo>
+         <mezo eazon="0K0001B50902A">8888888888</mezo>
+         <mezo eazon="0K0001B50904A">Teszt Jakab</mezo>
+      </mezok>
+   </nyomtatvany>
+</nyomtatvanyok>

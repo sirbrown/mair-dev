@@ -1,0 +1,6 @@
+A teljes tanúsítványlánc:
+
+tanúsítvány					lejárat			kiadó
+*.onlineszamla.nav.gov.hu		2027.02.14			e-Szigno OV TLS CA 2023
+e-Szigno OV TLS CA 2023			2028.02.12			e-Szigno Root CA 2009
+e-Szigno Root CA 2009			2029.12.30			Microsec e-Szigno Root CA 2009
