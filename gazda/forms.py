@@ -1,0 +1,98 @@
+from django import forms
+
+
+def text(label, *, limit, autocomplete=None, hint=None, numeric=False, pattern=None):
+    attrs = {}
+    if autocomplete:
+        attrs["autocomplete"] = autocomplete
+    if numeric:
+        attrs["inputmode"] = "numeric"
+    if pattern:
+        return forms.RegexField(
+            label=label, regex=pattern, max_length=limit, strip=False, help_text=hint,
+            widget=forms.TextInput(attrs=attrs),
+            error_messages={"invalid": hint},
+        )
+    return forms.CharField(
+        label=label, max_length=limit, widget=forms.TextInput(attrs=attrs), help_text=hint
+    )
+
+
+def password_field(label, autocomplete, **kwargs):
+    return forms.CharField(
+        label=label, strip=False, widget=forms.PasswordInput(attrs={"autocomplete": autocomplete}),
+        **kwargs,
+    )
+
+
+class NormalizedEmailField(forms.EmailField):
+    def to_python(self, value):
+        return super().to_python(value).lower()
+
+
+class AccountForm(forms.Form):
+    name = text("Név", limit=150, autocomplete="section-account name")
+    email = NormalizedEmailField(
+        label="E-mail-cím", max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "section-account email"}),
+    )
+    password = password_field(
+        "Jelszó", "new-password", min_length=8,
+        help_text="Legalább 8 karakter, egy nagybetűvel és egy számmal.",
+    )
+    confirm_password = password_field("Jelszó újra", "new-password")
+
+    def clean_password(self):
+        value = self.cleaned_data["password"]
+        if not any(char.isupper() for char in value) or not any(char.isdecimal() for char in value):
+            raise forms.ValidationError("A jelszóban legyen legalább egy nagybetű és egy szám.")
+        return value
+
+    def clean(self):
+        values = super().clean()
+        if "password" in values and "confirm_password" in values:
+            if values["password"] != values["confirm_password"]:
+                self.add_error("confirm_password", "A két jelszó nem egyezik.")
+        return values
+
+
+class SetupForm(AccountForm):
+    setup_code = password_field("Telepítői kód", "off")
+    field_order = ["setup_code", "name", "email", "password", "confirm_password"]
+
+
+class LoginForm(forms.Form):
+    email = NormalizedEmailField(
+        label="E-mail-cím", max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "username"}),
+    )
+    password = password_field("Jelszó", "current-password")
+
+
+class ProfileForm(forms.Form):
+    family_name = text("Vezetéknév", limit=50, autocomplete="family-name")
+    given_name = text("Keresztnév", limit=50, autocomplete="given-name")
+    taxpayer_id = text("Törzsszám", limit=8, numeric=True, pattern=r"\A[0-9]{8}\Z",
+                       hint="Pontosan 8 számjegy.")
+    vat_code = text("ÁFA-kód", limit=1, numeric=True, pattern=r"\A[1-5]\Z",
+                    hint="Egy számjegy 1 és 5 között.")
+    county_code = text("Megyekód", limit=2, numeric=True, pattern=r"\A[0-9]{2}\Z",
+                       hint="Pontosan 2 számjegy.")
+    country_code = text("Országkód", limit=2, autocomplete="country", pattern=r"\A[A-Z]{2}\Z",
+                        hint="Két nagybetű, például HU.")
+    postal_code = text("Irányítószám", limit=10, autocomplete="postal-code",
+                       pattern=r"\A[A-Z0-9][A-Z0-9\s\-]{1,8}[A-Z0-9]\Z",
+                       hint="3–10 karakter; nagybetűvel vagy számjeggyel kezdődjön és végződjön. Középen szóköz vagy kötőjel is lehet.")
+    city = text("Település", limit=255, autocomplete="address-level2")
+    address = text("Többi címadat", limit=255, autocomplete="street-address",
+                   hint="Például közterület, házszám, emelet, ajtó.")
+    tax_id = text("Adóazonosító jel", limit=10, numeric=True, pattern=r"\A[0-9]{10}\Z",
+                  hint="Pontosan 10 számjegy.")
+
+    def groups(self):
+        return [
+            ("Név", [self["family_name"], self["given_name"]]),
+            ("Adószám", [self["taxpayer_id"], self["vat_code"], self["county_code"]]),
+            ("Lakcím", [self["country_code"], self["postal_code"], self["city"], self["address"]]),
+            ("Adóazonosító", [self["tax_id"]]),
+        ]

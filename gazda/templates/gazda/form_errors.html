@@ -1,0 +1,9 @@
+{% if form.errors %}
+<div class="notice error" role="alert">
+  {% if form.non_field_errors %}
+    {{ form.non_field_errors }}
+  {% else %}
+    Ellenőrizze a megjelölt mezőket.
+  {% endif %}
+</div>
+{% endif %}

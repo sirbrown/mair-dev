@@ -1,0 +1,18 @@
+{% extends "gazda/base.html" %}
+{% block title %}Felhasználókezelés{% endblock %}
+{% block content %}
+  <section class="card">
+    <p class="eyebrow">Adminisztráció / Felhasználókezelés</p>
+    <h1>Új felhasználó</h1>
+    <p class="intro">Az új fiók User jogosultságot kap, és saját profilt hozhat létre.</p>
+    {% if created %}
+      <p class="notice success" role="status">A felhasználó létrejött. A belépéshez szükséges jelszót adja át biztonságos módon.</p>
+    {% endif %}
+    {% include "gazda/form_errors.html" %}
+    <form method="post" action="{% url 'new_user' %}">
+      {% csrf_token %}
+      {% for field in form %}{% include "gazda/field.html" %}{% endfor %}
+      <button type="submit">Felhasználó létrehozása</button>
+    </form>
+  </section>
+{% endblock %}

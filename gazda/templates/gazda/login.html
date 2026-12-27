@@ -1,0 +1,24 @@
+{% extends "gazda/base.html" %}
+{% block title %}Belépés{% endblock %}
+{% block layout %}welcome-main{% endblock %}
+{% block content %}
+  <div class="welcome-layout">
+    <aside class="welcome">
+      <p class="eyebrow">MAIR / Gazdálkodói nyilvántartás</p>
+      <p class="welcome-title">Gazdálkodói adatok egy helyen.</p>
+      <p>Belépés után létrehozhatja, majd megtekintheti a saját gazdálkodói profilját.</p>
+      {% include "gazda/terrain.html" %}
+    </aside>
+    <section class="card">
+      <p class="eyebrow">Felhasználói fiók</p>
+      <h1>Belépés</h1>
+      <p class="intro">A folytatáshoz adja meg e-mail-címét és jelszavát.</p>
+      {% include "gazda/form_errors.html" %}
+      <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        {% for field in form %}{% include "gazda/field.html" %}{% endfor %}
+        <button type="submit">Belépés</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

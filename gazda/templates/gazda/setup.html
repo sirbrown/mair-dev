@@ -1,0 +1,27 @@
+{% extends "gazda/base.html" %}
+{% block title %}Első Admin fiók{% endblock %}
+{% block content %}
+  <div class="welcome-layout">
+    <aside class="welcome">
+      <p class="eyebrow">MAIR / Első indítás</p>
+      <p class="welcome-title">Az első lépés a gazdálkodói fiókhoz.</p>
+      <p>Hozza létre az első Admin fiókot. A beállítás után már csak az Admin vehet fel új felhasználót.</p>
+      {% include "gazda/terrain.html" %}
+    </aside>
+    <section class="card">
+      <p class="eyebrow">Egyszeri beállítás</p>
+      <h1>Első Admin fiók</h1>
+      <p class="intro">Adja meg a telepítői kódot és a fiók adatait.</p>
+      {% if not setup_available and not form.errors %}
+        <p class="notice error">A telepítői kód nincs beállítva. Kérje a helyi üzemeltető segítségét.</p>
+      {% endif %}
+      {% include "gazda/form_errors.html" %}
+      <form method="post" action="{% url 'setup' %}">
+        {% csrf_token %}
+        {% for field in form %}{% include "gazda/field.html" %}{% endfor %}
+        <button type="submit">Admin fiók létrehozása</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}
+{% block layout %}welcome-main{% endblock %}

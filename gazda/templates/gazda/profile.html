@@ -1,0 +1,40 @@
+{% extends "gazda/base.html" %}
+{% block title %}Gazdálkodói profil{% endblock %}
+{% block layout %}profile-main{% endblock %}
+{% block content %}
+  <section class="card">
+    <p class="eyebrow">Felhasználói fiók</p>
+    <div class="profile-heading">
+      <h1>Gazdálkodói profil</h1>
+      {% if saved %}<span class="badge">Mentve</span>{% endif %}
+    </div>
+    {% if saved %}
+      <p class="intro">Itt tekintheti meg a saját mentett adatait.</p>
+      {% for label, fields in groups %}
+        <section class="profile-group">
+          <h2>{{ label }}</h2>
+          <dl class="field-grid">
+            {% for field in fields %}
+              <div class="field field-{{ field.name }}"><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>
+            {% endfor %}
+          </dl>
+        </section>
+      {% endfor %}
+    {% else %}
+      <p class="intro">A saját profil létrehozásához töltse ki az összes mezőt. Az adatok mentés után itt olvashatók; ezen a felületen nem módosíthatók.</p>
+      {% include "gazda/form_errors.html" %}
+      <form method="post" action="{% url 'profile' %}">
+        {% csrf_token %}
+        {% for label, fields in groups %}
+          <fieldset class="profile-group">
+            <legend>{{ label }}</legend>
+            <div class="field-grid">
+              {% for field in fields %}{% include "gazda/field.html" %}{% endfor %}
+            </div>
+          </fieldset>
+        {% endfor %}
+        <button type="submit">Profil mentése</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

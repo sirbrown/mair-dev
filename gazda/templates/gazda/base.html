@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · MAIR</title>
+  <link rel="stylesheet" href="{% static 'gazda/site.css' %}">
+</head>
+<body>
+  <a class="skip" href="#tartalom">Ugrás a tartalomra</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{% url 'home' %}">
+        <svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true">
+          <rect width="42" height="42" rx="12" fill="currentColor"/>
+          <path d="M11 28c6-11 13-14 21-14-1 10-6 15-14 15m-7 4c3-7 8-11 14-14M10 15c5 0 9 2 11 5" fill="none" stroke="#fff9e9" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+        <span>MAIR<small>Gazdálkodói fiók</small></span>
+      </a>
+      {% if request.user.is_authenticated %}
+      <nav aria-label="Fő navigáció">
+        <a href="{% url 'profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}>Gazdálkodói profil</a>
+        {% if request.user.role == 'admin' %}
+        <a href="{% url 'new_user' %}"{% if request.resolver_match.url_name == 'new_user' %} aria-current="page"{% endif %}>Felhasználókezelés</a>
+        {% endif %}
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="logout">Kijelentkezés</button>
+        </form>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+  <main id="tartalom" tabindex="-1" class="{% block layout %}narrow{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+  <footer><span>MAIR</span> <span>Gazdálkodói nyilvántartás</span></footer>
+</body>
+</html>
