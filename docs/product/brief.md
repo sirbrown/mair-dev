@@ -7,7 +7,7 @@ Forrás: [követelmények](requirements.md) @ e9849f7b038a7a11d216648b216838c3a5
 
 Üres helyi adatbázisból indulva az első Admin egyszeri telepítői kóddal regisztrál, belép, majd létrehoz egy Usert. Mindketten saját e-maillel és jelszóval lépnek be, saját profilt menthetnek, majd kijelentkezhetnek. Siker: két fiók, két újrabelépés után is megmaradó profil, nulla keresztirányú adathozzáférés.
 
-A projektgazda döntése: az Admin a User jelszavát is maga adja meg kétszer; nincs meghívó. A szerep funkciót engedélyez, nem idegen gazdaság elérését. Az első regisztráció az egyetlen kivétel a vendég belépési korlátja alól.
+Ideiglenes helyi fejlesztési feltételezés (nem jóváhagyott éles jelszóátadás): az Admin a User jelszavát is maga adja meg kétszer; nincs meghívó. A szerep funkciót engedélyez, nem idegen gazdaság elérését. Az első regisztráció az egyetlen kivétel a vendég belépési korlátja alól.
 
 ## Forrástérkép és változások (f426672 → e9849f7)
 
