@@ -1,0 +1,97 @@
+$ python --version
+Python 3.13.5
+$ uname -m
+aarch64
+Host: Raspberry Pi 5 Model B Rev 1.1
+$ python -m pip install -r requirements.txt -r requirements-browser.txt
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Collecting Django==5.2.20 (from -r requirements.txt (line 1))
+  Using cached https://www.piwheels.org/simple/django/django-5.2.20-py3-none-any.whl.metadata (4.1 kB)
+Collecting playwright==1.66.1 (from -r requirements-browser.txt (line 1))
+  Using cached playwright-1.66.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (3.9 kB)
+Collecting asgiref>=3.8.1 (from Django==5.2.20->-r requirements.txt (line 1))
+  Using cached https://www.piwheels.org/simple/asgiref/asgiref-3.14.0-py3-none-any.whl.metadata (13 kB)
+Collecting sqlparse>=0.3.1 (from Django==5.2.20->-r requirements.txt (line 1))
+  Using cached https://www.piwheels.org/simple/sqlparse/sqlparse-0.6.1-py3-none-any.whl.metadata (6.9 kB)
+Collecting greenlet<4.0.0,>=3.1.1 (from playwright==1.66.1->-r requirements-browser.txt (line 1))
+  Using cached greenlet-3.5.6-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl.metadata (3.8 kB)
+Using cached https://www.piwheels.org/simple/django/django-5.2.20-py3-none-any.whl (8.3 MB)
+Using cached playwright-1.66.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (54.0 MB)
+Using cached greenlet-3.5.6-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl (614 kB)
+Using cached https://www.piwheels.org/simple/asgiref/asgiref-3.14.0-py3-none-any.whl (28 kB)
+Using cached https://www.piwheels.org/simple/sqlparse/sqlparse-0.6.1-py3-none-any.whl (51 kB)
+Installing collected packages: sqlparse, greenlet, asgiref, playwright, Django
+
+Successfully installed Django-5.2.20 asgiref-3.14.0 greenlet-3.5.6 playwright-1.66.1 sqlparse-0.6.1
+$ python -m django --version
+5.2.20
+$ python manage.py migrate
+Operations to perform:
+  Apply all migrations: auth, contenttypes, gazda, sessions
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying gazda.0001_initial... OK
+  Applying sessions.0001_initial... OK
+$ python manage.py check
+System check identified no issues (0 silenced).
+$ python manage.py makemigrations --check --dry-run
+No changes detected
+$ python manage.py test
+Found 6 test(s).
+Creating test database for alias 'default'...
+Destroying old test database for alias 'default'...
+System check identified no issues (0 silenced).
+......
+----------------------------------------------------------------------
+Ran 6 tests in 6.892s
+
+OK
+Destroying test database for alias 'default'...
+$ python manage.py test gazda.tests.test_journey.SetupRaceTest --verbosity 2
+Found 1 test(s).
+Creating test database for alias 'default' ('/home/tibi/.openclaw/workspace-web-builder/.openclaw/tmp/mair-tests-vfkwsv7d/test.sqlite3')...
+Destroying old test database for alias 'default' ('/home/tibi/.openclaw/workspace-web-builder/.openclaw/tmp/mair-tests-vfkwsv7d/test.sqlite3')...
+Operations to perform:
+  Synchronize unmigrated apps: staticfiles
+  Apply all migrations: auth, contenttypes, gazda, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying gazda.0001_initial... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_ac1_parallel_valid_requests_on_file_sqlite (gazda.tests.test_journey.SetupRaceTest.test_ac1_parallel_valid_requests_on_file_sqlite) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.563s
+
+OK
+Destroying test database for alias 'default' ('/home/tibi/.openclaw/workspace-web-builder/.openclaw/tmp/mair-tests-vfkwsv7d/test.sqlite3')...
