@@ -80,8 +80,9 @@ class ProfileForm(forms.Form):
                        hint="Pontosan 2 számjegy.")
     country_code = text("Országkód", limit=2, autocomplete="country", pattern=r"\A[A-Z]{2}\Z",
                         hint="Két nagybetű, például HU.")
+    # XSD \s means space, tab, LF, and CR, not Python's Unicode whitespace.
     postal_code = text("Irányítószám", limit=10, autocomplete="postal-code",
-                       pattern=r"\A[A-Z0-9][A-Z0-9\s\-]{1,8}[A-Z0-9]\Z",
+                       pattern=r"\A[A-Z0-9][A-Z0-9 \t\n\r-]{1,8}[A-Z0-9]\Z",
                        hint="3–10 karakter; nagybetűvel vagy számjeggyel kezdődjön és végződjön. Középen szóköz vagy kötőjel is lehet.")
     city = text("Település", limit=255, autocomplete="address-level2")
     address = text("Többi címadat", limit=255, autocomplete="street-address",

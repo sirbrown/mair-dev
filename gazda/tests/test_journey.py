@@ -166,6 +166,24 @@ class JourneyTest(TestCase):
         self.assertFalse(FarmerProfile.objects.exists())
         self.assertEqual(Account.objects.count(), 2)
 
+    def test_ac4_postal_code_rejects_nonbreaking_space_without_saving(self):
+        admin, _ = self.make_accounts()
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(admin)
+        client.get(PROFILE)
+
+        invalid = csrf_post(client, PROFILE, PROFILE_A | {"postal_code": "A\u00a01"})
+        self.assertFalse(FarmerProfile.objects.exists())
+        self.assertEqual(invalid.status_code, 200)
+        self.assertFormError(
+            invalid.context["form"], "postal_code",
+            "3–10 karakter; nagybetűvel vagy számjeggyel kezdődjön és végződjön. "
+            "Középen szóköz vagy kötőjel is lehet.",
+        )
+
+        self.assert_redirect(csrf_post(client, PROFILE, PROFILE_A | {"postal_code": "A 1"}), PROFILE)
+        self.assertEqual(FarmerProfile.objects.get(owner=admin).postal_code, "A 1")
+
     def test_ac4_required_bounds_read_only_and_persistence(self):
         admin, user = self.make_accounts()
         client = Client()
