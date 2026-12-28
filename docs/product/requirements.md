@@ -11,7 +11,13 @@ REQ-001-06. A főoldalon kerülnek megjelenítésre a bejelentkezett felhasznál
 - a trárolt számlák bruttó végösszegének összegzett adata,
 - a tárolt termőterületek darabszáma és összesített területi adata (ha, m2),
 - a tárolt partnerek darabszáma.
-REQ-001-07. A felhasználói regisztrációhoz belépési azonosítóként a felhasználó email címét kell megadni, valamint a jelszót kétszer. 
+A bruttó összeget a forintos fejlécértékből, csak nem törölt számlákra számoljuk. Módosító és érvénytelenítő (stornó) okirat esetén a módosító, illetve érvénytelenítő számla és az eredeti adatait együtt kell figyelembe vennit, tekintettel arra, hogy a módosítás/érvénytelenítés az eredeti számlával ellenétes előjellel tartalmazza a változást.
+REQ-001-07. A felhasználói regisztrációhoz belépési azonosítóként a felhasználó email címét kell megadni, amely alapján a MAIR egyszer használatos, lejáró jelszóbeállító linket küld a megadott email címre. A jelszóbeállító link érvényességi idejét az Admin szintű user, órában, a konfigurációs felületen adhatja meg, alapesetben 24 óra. 
+REQ-001-08. A MAIR verziószámmal rendlekezik, amely egyetlen helyen van tárolva, továbbá a bejelentkezési oldalon és a belső oldalakon is megjelenik a láblécben. Példák a verzióra: 0.1.0-dev az első fejlesztői verzió, 0.1.0-rc az átvételre váró verzió, v0.1.0 pedig az átvett verzió. Inkrementálási szabályok:
+- az első tag a fő verziószám, csak kivételes esetben, jelentős módosítások után emelkedik,
+- a második tag a fejlesztési kör száma. Ugyanazon fő verziószám alatt minden körben egyel emelkedik, 1-ról indul.
+- a harmadik tag a build szám: egy fejlesztési körön belüli módosítások száma. Minden, a fejlesztési körön belüli módosítás során egyel emelkedik, 0-ról indul.
+REQ-001-09. A MAir-ban valamennyi fáj feltöltése útján történő adatbetöltésre vonakozóan alapelv, hogy fájlonként teljes siker vagy nulla adatváltozás lehetséges. A hibalista nevezze meg a munkalapot, sort, mezőt és okot. A feltöltött fájl törlése ne törölje a már importált számlákat.
 
 **REQ-002**:  
 Funkció: Felhasználókezelés  
@@ -24,7 +30,7 @@ A weboldal 3 felhasználói jogosultsági szintet különböztet meg:
 2. Felhasználó / User  
 3. Rendszergazda / Administrator (Admin)
 
-Amennyiben a weboldal még nem rendelkezik regisztrált felhasználóval, akkor az első betöltéskor új felhasználó regisztrációját kéri, amely Admin szintű.  Amíg ez nem történik meg a webalkalmazás egyetlen funkciója sem használható. Az első regisztrációhoz egyszer használatos telepítői kód szükséges.  
+Amennyiben a weboldal még nem rendelkezik regisztrált felhasználóval, akkor az első betöltéskor új felhasználó regisztrációját kéri, amely Admin szintű. Ekkor az email cím mellett a jelszót kétszer kell megadni.  Amíg ez nem történik meg a webalkalmazás egyetlen funkciója sem használható. Az első regisztrációhoz egyszer használatos telepítői kód szükséges.  
 A web applikációban regisztrált felhasználói bejelentkezés hiányában kizárólag Vendég jogosultsággal használhatók a funkciók.  
 Az Admin szintű felhasználó felhasználókezelői jogosultságai:
 
@@ -42,7 +48,7 @@ REQ-002-02. Az applikáció a következő adatokat tárolja a felhasználóról 
 REQ-002-03. A Vendég típusú felhasználó kizárólag a bejelentkezési oldalt tekintheti meg. 
 REQ-002-04. A jelszó követelmény: minimum 8 karakter hosszúságú, melyből legalább egy nagybetű és legalább egy szám.
 REQ-002-05. Az utolsó aktív Admin fiókja nem törölhető, jogosultsága nem csökkenthető.
-REQ-002-06. Jelszó visszaállítás esetén a felhasználónak a MAIR új, véletlenszerű jelszót generál, amit elküld a belépési azonoítóként használt email címre. Jelszó visszaállítást követően történő belépésnél kötelezően jelszómódosítást követel meg a rendszer.
+REQ-002-06. Jelszó visszaállítás esetén egyszer használatos, lejáró jelszóbeállító linket küld  a rendszer az email címre.A jelszóbeállító link érvényességi idejét az Admin szintű user, órában, a konfigurációs felületen adhatja meg, alapesetben 24 óra. 
 REQ-002-07. A felhasználói profil végleges törlése esetén a profilhoz kapcsolt gazdálkodó profil, és az ezekhez kapcsolt valamennyi adat véglegesen törlődik a rendszerből. Végleges törlést csak Admin szintű felhasználó indíthat.
 
 **REQ-003:**  
@@ -136,9 +142,9 @@ A MAIR a saját adatbázisában az alábbi számlaadatokat tárolja:
   * Tétel teljesítés dátuma  
   * Nincs felszámított áfa az áfa törvény 17\. § alapján
 
-A számlaszám  és adószám együttese kulcsadat, vagyis nem lehet az adatbázisban két olyan számla, amelynek megegyezik a számlaszáma és az kiállító (bejövő számlák esetén az eladó) adószáma.
+A gazdálkodói profil, számlaszám  és adószám együttese kulcsadat, vagyis nem lehet az adatbázisban két olyan számla, amelynek megegyezik a számlaszáma és az kiállító (bejövő számlák esetén az eladó) adószáma és ugyanazon gazdálkodói profilhoz van megadva.
 
-Az azonos számlaszámon és kiállítói adószámon az adatkapcsolat vagy állomány feltöltés útján később importált adatok felülírják a már meglévő adatokat.
+Az azonos számlaszámon és kiállítói adószámon az adatkapcsolat vagy állomány feltöltés útján később ugyanazon gazdálkodói profillal importált adatok felülírják a már meglévő adatokat.
 
 REQ-003-02. Számlaadatok letöltése API hívás útján:
 
@@ -165,7 +171,7 @@ A MAIR a kapott teljes, eredeti válaszállományt változatlanul, visszakereshe
 REQ-003-03. Számlaadatok feltöltése állományokból:  
 A számlaadatok .xlsx formátumban is feltölthetők, amelyek a NAV Online számla alkalmazásából exportálhat ki a felhasználó.   
 Valamennyi feltöltött fájlt változatlanul, visszakereshetően tárolni kell a feltöltés időpontjának megőrzésével.   
-A felhasználó ezen a felületen listázhatja és törölheti a feltöltött állományokat. A feltöltött állomány vagy állományok kijelölése után a felhasználó egy külön gombnyomással importálhatja az adatok az adatbázisba. 
+A felhasználó ezen a felületen listázhatja és törölheti a feltöltött állományokat. Az állomány törlése nem jelenti a belőle importált számlák törlését. A feltöltött állomány vagy állományok kijelölése után a felhasználó egy külön gombnyomással importálhatja az adatok az adatbázisba. 
 
 Az excel fájl két sheet-et tartalmaz, az egyik neve “Fejléc adatok”, a másiké “Tétel adatok”.
 
@@ -191,7 +197,9 @@ REQ-003-05. Importált számlák listázása
 Az importált számlák a MAIR-ban listázhatóak, az egyes adatmezők szerint sorba rendezhetőek és kereshetőek. A User az importált számlákat törölheti. Egy számla törlése nem jelenti a számla adatbázisból való törlését, csak a “Törölt” (isDeleted) mező beállítását.   
 Amennyiben egy számla törölt jelölésű, és egy User által indított import-ban szerepel a számla (számlaszám és a számla kiállítójának adószáma egyezik), akkor a törölt jelzést az alkalmazás eltávolítja, és a számla adatai az import adatokkal felülíródnak.
 
-REQ-003-06. A számlatörzs valamennyi adata meglévő gazdálkodói profilhoz kötött, anélkül a számla import funkció nem használható.
+REQ-003-06. A számlatörzs valamennyi adata meglévő gazdálkodói profilhoz kötött, anélkül a számla import funkció nem használható. Amennyiben a bejövő számlákon a vevő adószáma nem egyezik meg a gazdálkodói profilban tárolttal, ezt egy figyelmeztető üzenet jelzi a felhasználónak, az importálást azonban el kell végezni, ha azt más hiba nem akadályozza.
+
+REQ-003-07. Az azonos számla teljes tétellistáját cserélje le a rendszer, ne maradjanak régi sorok. A partner kézzel javított adatait viszont ne írja felül automatikusan. Hiányzó, valódi nulla és „Nem” érték között maradjon különbség.
 
 **REQ-004:**  
 Funkció: Mezőgazdasági ingatlanok alapnyilvántartása  
@@ -239,7 +247,7 @@ Egy ingatlanhoz legalább egy használati időszakot rögzíteni kell, amely az 
 * használat vége (dátum, haszonbérlet esetén kötelező)  
 * használat aránya (értéke legfeljebb 1, tört számban adható meg, pl. 32/165, megadása kötelező)
 
-Egy helyrajzi szám - település páros többször szerepelhet a használati nyilvántartásban, de ugyanazon helyrajzi szám - település pároshozhoz nem lehet átfedő használati időtartamot rögzíteni. A használat időtartamába a kezdő és végdátumok beletartoznak.
+Egy helyrajzi szám - település páros többször szerepelhet a ugyanazon gazdálkodó profil használati nyilvántartásban, de ugyanazon helyrajzi szám - település pároshozhoz nem lehet átfedő használati időtartamot rögzíteni egy gazdálkodói profilon belül. A használat időtartamába a kezdő és végdátumok beletartoznak.
 
 REQ-005-02. Gazdálkodói profilhoz kötöttség
 
@@ -270,9 +278,10 @@ A bevallás neve: BEV\_J04. Információk a bevallással kapcsolatban:
 
 A User megadhatja a bevallási időszakot a kezdő és záró év és hónap megadásával. A bevallási időszak éves, negyedéves vagy havi lehet (p. 2025.01-12 vagy 2025.01-03 vagy 2025.05-05). Ezt követően a User létrehozhatja a bevallást egy gombnyomással. Feltételek:
 
-- ugyanazon bevallási időszakra nem hozható létre több bevallás  
-- két bevallás között nem lehet átfedő bevallási időszak  
-- egy bevallás csak akkor hozható létre, ha a gazdálkodói profilt a User létrehozta és a bevallási időszakra legalább egy, a feltételeknek megfelelő számlát és egy földterületet tartalmaz az adatbázis
+- ugyanazon bevallási időszakra nem hozható létre több bevallás,
+- két bevallás között nem lehet átfedő bevallási időszak,
+- egy bevallás csak akkor hozható létre, ha a gazdálkodói profilt a User létrehozta és a bevallási időszakra legalább egy, a feltételeknek megfelelő számlát és egy földterületet tartalmaz az adatbázis,
+- a létrehozott bevallások gazdálkodó profilhoz kötöttek, a felhasználók nem láthatják másik gazdálkodó bevallásait.
 
 A bevallás elkészítéséhez felhasználható számlákat a User kiválasztja a bevallási időszakra vonatkozóan a rendszerben tárolt számlákból. A kiválasztásra használt felületen meg kell jeleníteni a számlák tételadatait is. A BEV\_J04 szerinti számlatípus (G, B, K, Z) kódját a User megadhatja, a kiválasztott számla alapesetben “G” típuskóddal kell figyelembe venni. A User ettől eltérő típust megadhat a kiválasztásnál.
 
@@ -326,7 +335,7 @@ REQ-007-01. A partnernyilvántartásban egy partner csak egyszer szerepelhet, am
 
 REQ-007-02. A User kezelheti a partnereket, azaz hozzáadhat, törölhet vagy módosíthatja az adatait.
 
-REQ-007-03. A pertnernyilvántartás valamennyi adata felhasználói profilhoz kötött. 
+REQ-007-03. A pertnernyilvántartás valamennyi adata gazdálkodói profilhoz kötött, a REQ-007-01 követelmény ugyanazon gazdálkodói profilhoz kapcsolt partenek között érvényes. 
 
 **REQ-008**:  
 Funkció: Gazdálkodói Profil  
@@ -384,3 +393,13 @@ A User ebben a menüpontban szerkesztheti az adatait, módosíthatja jelszavát,
 Fiók törlése esetén a hozzá tartozó gazdálkodói profil is törlődik.  
 Törlés esetén az adatok nem törlődnek az adatbázisból, csak a törölt (inaktív) jelzés kerül beállításra. Az Admin a törölt profilokat is látja és reaktiválhatja, illetve a végleges törlést is elvégezheti.  
 Javaslat: a “felhasználói fiók” menüpont a felhasználói avatárra kattintással is elérhető.
+
+
+**REQ-010**:  
+Funkció: Konfigurációs felület  
+Helye a menüstruktúrában: Adminisztráció \-\> Konfiguráció   
+Jogosultsági szint: Admin 
+Leírás:
+Az Admin a konfigurációs felületen tudja megadni a MAIR működését befolyásoló beállításokt.
+A felületen beállítható:
+- a lejáró jelszómódosító link érvényessége. Mértékegység: óra. Alapértelmezett: 24 óra.
