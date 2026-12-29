@@ -1,0 +1,72 @@
+Operations to perform:
+  Apply all migrations: auth, contenttypes, gazda, sessions
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying gazda.0001_initial... OK
+  Applying gazda.0002_invitation_configuration... OK
+  Applying sessions.0001_initial... OK
+No changes detected
+System check identified no issues (0 silenced).
+Creating test database for alias 'default' ('[ideiglenes teszt-adatbázis]')...
+Destroying old test database for alias 'default' ('[ideiglenes teszt-adatbázis]')...
+Found 16 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: staticfiles
+  Apply all migrations: auth, contenttypes, gazda, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying gazda.0001_initial... OK
+  Applying gazda.0002_invitation_configuration... OK
+  Applying sessions.0001_initial...test_ac2_configuration_default_validation_csrf_roles_and_persistence (gazda.tests.test_invitations.InvitationTest.test_ac2_configuration_default_validation_csrf_roles_and_persistence) ... ok
+test_ac3_only_name_and_email_one_normalized_pending_invite_no_login (gazda.tests.test_invitations.InvitationTest.test_ac3_only_name_and_email_one_normalized_pending_invite_no_login) ... ok
+test_ac4_no_referrer_browser_post_still_requires_same_origin_and_csrf (gazda.tests.test_invitations.InvitationTest.test_ac4_no_referrer_browser_post_still_requires_same_origin_and_csrf) ... ok
+test_ac4_retry_consumption_uniform_invalid_response_and_fresh_login (gazda.tests.test_invitations.InvitationTest.test_ac4_retry_consumption_uniform_invalid_response_and_fresh_login) ... ok
+test_ac5_frozen_24_and_1_hour_limits_and_reissue (gazda.tests.test_invitations.InvitationTest.test_ac5_frozen_24_and_1_hour_limits_and_reissue) ... ok
+test_ac6_capture_failure_rolls_back_first_issue_and_expired_replacement (gazda.tests.test_invitations.InvitationTest.test_ac6_capture_failure_rolls_back_first_issue_and_expired_replacement) ... ok
+test_ac6_file_backend_private_and_not_static (gazda.tests.test_invitations.InvitationTest.test_ac6_file_backend_private_and_not_static) ... ok
+test_ac1_gate_and_rollback (gazda.tests.test_journey.JourneyTest.test_ac1_gate_and_rollback) ... ok
+test_ac2_both_forms_share_server_validation_and_create_fixed_roles (gazda.tests.test_journey.JourneyTest.test_ac2_both_forms_share_server_validation_and_create_fixed_roles) ... ok
+test_ac3_access_login_csrf_logout_and_session_replay (gazda.tests.test_journey.JourneyTest.test_ac3_access_login_csrf_logout_and_session_replay) ... ok
+test_ac4_postal_code_rejects_nonbreaking_space_without_saving (gazda.tests.test_journey.JourneyTest.test_ac4_postal_code_rejects_nonbreaking_space_without_saving) ... ok
+test_ac4_required_bounds_read_only_and_persistence (gazda.tests.test_journey.JourneyTest.test_ac4_required_bounds_read_only_and_persistence) ... ok
+test_ac5_bidirectional_isolation (gazda.tests.test_journey.JourneyTest.test_ac5_bidirectional_isolation) ... ok
+test_ac5_parallel_consumption_on_file_sqlite (gazda.tests.test_invitations.InvitationRaceTest.test_ac5_parallel_consumption_on_file_sqlite) ... ok
+test_ac1_parallel_valid_requests_on_file_sqlite (gazda.tests.test_journey.SetupRaceTest.test_ac1_parallel_valid_requests_on_file_sqlite) ... ok
+test_ac7_upgrade_copy_preserves_existing_login_and_profiles (gazda.tests.test_migration.InvitationMigrationTest.test_ac7_upgrade_copy_preserves_existing_login_and_profiles) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 19.854s
+
+OK
+Destroying test database for alias 'default' ('[ideiglenes teszt-adatbázis]')...
+ OK
+System check identified no issues (0 silenced).
