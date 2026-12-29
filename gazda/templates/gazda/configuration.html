@@ -1,0 +1,15 @@
+{% extends "gazda/base.html" %}
+{% block title %}Konfiguráció{% endblock %}
+{% block content %}
+  <section class="card">
+    <p class="eyebrow">Adminisztráció / Konfiguráció</p>
+    <h1>Konfiguráció</h1>
+    <p class="intro">Adja meg, hány órán át lehet egy új meghívót felhasználni.</p>
+    {% include "gazda/form_errors.html" %}
+    <form method="post" action="{% url 'configuration' %}">
+      {% csrf_token %}
+      {% for field in form %}{% include "gazda/field.html" %}{% endfor %}
+      <button type="submit">Konfiguráció mentése</button>
+    </form>
+  </section>
+{% endblock %}

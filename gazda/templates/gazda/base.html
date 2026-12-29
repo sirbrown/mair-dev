@@ -22,7 +22,11 @@
       <nav aria-label="Fő navigáció">
         <a href="{% url 'profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}>Gazdálkodói profil</a>
         {% if request.user.role == 'admin' %}
-        <a href="{% url 'new_user' %}"{% if request.resolver_match.url_name == 'new_user' %} aria-current="page"{% endif %}>Felhasználókezelés</a>
+        <div class="admin-links" role="group" aria-labelledby="admin-links-label">
+          <span id="admin-links-label">Adminisztráció</span>
+          <a href="{% url 'new_user' %}"{% if request.resolver_match.url_name == 'new_user' %} aria-current="page"{% endif %}>Felhasználókezelés</a>
+          <a href="{% url 'configuration' %}"{% if request.resolver_match.url_name == 'configuration' %} aria-current="page"{% endif %}>Konfiguráció</a>
+        </div>
         {% endif %}
         <form action="{% url 'logout' %}" method="post">
           {% csrf_token %}
@@ -35,6 +39,6 @@
   <main id="tartalom" tabindex="-1" class="{% block layout %}narrow{% endblock %}">
     {% block content %}{% endblock %}
   </main>
-  <footer><span>MAIR</span> <span>Gazdálkodói nyilvántartás</span></footer>
+  <footer><span>MAIR</span> <span>Gazdálkodói nyilvántartás</span> <span>{{ mair_version }}</span></footer>
 </body>
 </html>

@@ -1,8 +1,8 @@
 # MAIR — helyi gazdálkodói fiók
 
-A MAIR-001 szelet az első Admin fiókot, az Admin által létrehozott User fiókot és a két
-elkülönített, mentés után csak olvasható gazdálkodói profilt kezeli. Kizárólag helyi HTTP
-fejlesztői használatra készült; nem éles telepítési útmutató.
+A MAIR első szelete az első Admin fiókot, az Admin által kiadott User-meghívást és a
+fiókonként elkülönített, mentés után csak olvasható gazdálkodói profilt kezeli. Kizárólag helyi
+HTTP fejlesztői használatra készült; nem éles telepítési útmutató.
 
 ## Helyi indítás
 
@@ -33,10 +33,32 @@ Az SQLite alapértelmezett helye `mair.sqlite3`; a fejlesztői példány elkül�
 megadható a `MAIR_DB_PATH` környezeti változó. Teszthez válasszon új adatbázist, ne írja
 felül a meglévőt.
 
-Első beállítás → Admin belépés → Felhasználókezelés → új User → saját profil mentése.
-A User külön munkamenetben lép be és menti saját profilját. A kezdeti User-jelszó kézi,
-helyi átadása az első fejlesztési kör feltételezése; nem jóváhagyott éles eljárás.
-Kijelentkezés után újra belépve a mentett profil ismét olvasható.
+Első beállítás → Admin belépés → Adminisztráció / Felhasználókezelés → Meghívó kiadása.
+Az Adminisztráció / Konfiguráció alatt állítható az új meghívók érvényessége (alapból 24
+óra); a már kiadott meghívók lejárata nem változik. A címzett a helyben befogott levélből
+nyitja meg a hivatkozást egy külön munkamenetben, ott kétszer megadja első jelszavát, majd
+belép és saját üres profilját töltheti ki. Kijelentkezés után a mentett profil ismét olvasható.
+
+### Helyi levélbefogó és takarítás
+
+Nincs külső kézbesítés: a Django fájlalapú befogója az alapértelmezett, Gitből kizárt
+`.mair-mail/` könyvtárban hoz létre egy `.log` fájlt meghívónként. Teszteléshez a
+`MAIR_MAIL_PATH` változóval külön, 0700 jogú (vagy még nem létező), Git-munkafán és
+webgyökéren kívüli könyvtár adható meg. A szerver helyi felhasználójaként, helyi
+szerkesztővel nyissa meg a megfelelő címzettnek szóló fájlt, és a hivatkozást közvetlenül
+a helyi böngészőben nyissa meg; ne tegye terminálnaplóba, képernyőképbe, Gitbe vagy
+megosztott anyagba. A fájl törlése önmagában nem érvényteleníti a meghívót.
+
+Kézi próba előtt hozzon létre külön, hozzáférés-korlátozott ideiglenes könyvtárat
+(`mktemp -d`), és az abban kijelölt külön fájlra/könyvtárra állítsa a `MAIR_DB_PATH`
+és `MAIR_MAIL_PATH` változókat. Csak szintetikus fiókokkal próbáljon. A próba után
+állítsa le a kiszolgálót, és csak az erre a próbára létrehozott könyvtárat távolítsa el
+az SQLite-fájllal és a befogott levelekkel együtt. Ne töröljön meglévő adatbázist vagy más
+próba/környezet leveleit.
+
+Meglévő helyi adatbázis frissítése előtt leállított kiszolgálónál készítsen védett mentést.
+Visszalépéshez a korábbi kódot külön, a frissítés előtti másolattal indítsa; függő
+meghívókat a régi alkalmazással ne szolgáljon ki.
 
 ## Ellenőrzés
 

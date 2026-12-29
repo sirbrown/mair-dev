@@ -1,20 +1,23 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core import mail
 from django.contrib.auth.hashers import identify_hasher
 from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 
 from gazda.forms import SetupForm
-from gazda.models import Account, FarmerProfile, SetupReservation
+from gazda.models import Account, FarmerProfile, Invitation, SetupReservation
 
 SETUP = "/regisztracio/"
 LOGIN = "/belepes/"
 LOGOUT = "/kilepes/"
 NEW_USER = "/felhasznalok/uj/"
 PROFILE = "/profil/"
+CONFIGURATION = "/adminisztracio/konfiguracio/"
 CODE = "synthetic-setup-only"
 PASSWORD = "Teszt321"
 PROFILE_A = {
@@ -54,7 +57,7 @@ class JourneyTest(TestCase):
     @override_settings(MAIR_SETUP_CODE=CODE)
     def test_ac1_gate_and_rollback(self):
         client = Client(enforce_csrf_checks=True)
-        for url in ("/", LOGIN, LOGOUT, PROFILE, NEW_USER):
+        for url in ("/", LOGIN, LOGOUT, PROFILE, NEW_USER, CONFIGURATION, "/meghivas/hibas/"):
             self.assert_redirect(client.get(url), SETUP)
             self.assert_redirect(client.post(url, {}), SETUP)
         self.assertContains(client.get(SETUP), "Első Admin fiók")
@@ -91,6 +94,7 @@ class JourneyTest(TestCase):
         self.assertEqual(client.get(SETUP).status_code, 404)
         self.assertEqual(csrf_post(client, SETUP, data).status_code, 404)
         self.assertEqual(Account.objects.count(), 1)
+        self.assertEqual(mail.outbox, [])
 
     @override_settings(MAIR_SETUP_CODE=CODE)
     def test_ac2_both_forms_share_server_validation_and_create_fixed_roles(self):
@@ -101,30 +105,52 @@ class JourneyTest(TestCase):
             ("password", ""), ("confirm_password", ""), ("confirm_password", "Másik123"),
             ("password", "Ab12345"), ("password", "abcdefgh1"), ("password", "Abcdefgh"),
         ]
-        for url, baserow, existing in (
-            (SETUP, account_data(name="A" * 150) | {"setup_code": CODE}, 0),
-            (NEW_USER, account_data(" User@Example.Test "), 1),
-        ):
-            for field, value in bad:
-                with self.subTest(url=url, field=field, value=value[:12]):
-                    attempted = baserow | {field: value}
-                    if field == "password":
-                        attempted["confirm_password"] = value
-                    response = client.post(url, attempted)
-                    self.assertEqual(response.status_code, 200)
-                    self.assertIn(field, response.context["form"].errors)
-                    self.assertEqual(Account.objects.count(), existing)
-            self.assertEqual(client.post(url, baserow | {"role": "admin"}).status_code, 400)
-            self.assertEqual(Account.objects.count(), existing)
-            self.assert_redirect(client.post(url, baserow), LOGIN if url == SETUP else NEW_USER)
-            if url == SETUP:
-                client.force_login(Account.objects.get())
-        self.assertContains(client.get(NEW_USER), "A felhasználó létrejött")
+        setup_row = account_data(name="A" * 150) | {"setup_code": CODE}
+        for field, value in bad:
+            with self.subTest(field=field, value=value[:12]):
+                attempted = setup_row | {field: value}
+                if field == "password":
+                    attempted["confirm_password"] = value
+                response = client.post(SETUP, attempted)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["form"].errors)
+                self.assertFalse(Account.objects.exists())
+        self.assertEqual(client.post(SETUP, setup_row | {"role": "admin"}).status_code, 400)
+        self.assertFalse(Account.objects.exists())
+        self.assert_redirect(client.post(SETUP, setup_row), LOGIN)
+        client.force_login(Account.objects.get())
+        invite_row = {"name": "  Minta fiók  ", "email": " User@Example.Test "}
+        for field, value in bad[:6]:
+            with self.subTest(field=field, value=value[:12]):
+                response = client.post(NEW_USER, invite_row | {field: value})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["form"].errors)
+                self.assertEqual(Account.objects.count(), 1)
+        self.assertEqual(client.post(NEW_USER, invite_row | {"role": "admin"}).status_code, 400)
+        self.assertEqual(Account.objects.count(), 1)
+        self.assert_redirect(client.post(NEW_USER, invite_row), NEW_USER)
+        self.assertContains(client.get(NEW_USER), "helyi levélbefogóba került")
+        self.assertEqual(Account.objects.count(), 1)
         self.assertEqual(client.session["_auth_user_id"], str(Account.objects.get(role="admin").pk))
+        self.assertEqual(len(mail.outbox), 1)
+        target = urlsplit(mail.outbox[0].body.strip().splitlines()[-1]).path
+        recipient = Client()
+        passwords = {"password": PASSWORD, "confirm_password": PASSWORD}
+        for field, value in bad[6:]:
+            with self.subTest(field=field, value=value[:12]):
+                attempted = passwords | {field: value}
+                if field == "password":
+                    attempted["confirm_password"] = value
+                response = recipient.post(target, attempted)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["form"].errors)
+                self.assertEqual(Account.objects.count(), 1)
+                self.assertEqual(Invitation.objects.count(), 1)
+        self.assert_redirect(recipient.post(target, passwords), LOGIN)
         user = Account.objects.get(role="user")
         self.assertTrue(user.is_active and user.check_password(PASSWORD))
         self.assertEqual(user.email, "user@example.test")
-        self.assertContains(client.post(NEW_USER, account_data(" ADMIN@EXAMPLE.TEST ")), "már használatban")
+        self.assertContains(client.post(NEW_USER, invite_row | {"email": " ADMIN@EXAMPLE.TEST "}), "már használatban")
         self.assertEqual(Account.objects.count(), 2)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Account(email="ADMIN@EXAMPLE.TEST", name="Másolat", role="user").save()

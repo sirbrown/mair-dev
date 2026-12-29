@@ -206,3 +206,16 @@ footer span:first-child { font-weight: 800; letter-spacing: .08em; }
   .site-header nav { width: 100%; }
   main form > button { width: 100%; }
 }
+
+.admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .15rem .3rem;
+}
+.admin-links > span {
+  padding: .3rem .7rem;
+  color: var(--muted);
+  font-size: .83rem;
+  font-weight: 750;
+}

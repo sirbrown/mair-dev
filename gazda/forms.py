@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 
 
@@ -30,12 +32,15 @@ class NormalizedEmailField(forms.EmailField):
         return super().to_python(value).lower()
 
 
-class AccountForm(forms.Form):
+class InvitationForm(forms.Form):
     name = text("Név", limit=150, autocomplete="section-account name")
     email = NormalizedEmailField(
         label="E-mail-cím", max_length=254,
         widget=forms.EmailInput(attrs={"autocomplete": "section-account email"}),
     )
+
+
+class FirstPasswordForm(forms.Form):
     password = password_field(
         "Jelszó", "new-password", min_length=8,
         help_text="Legalább 8 karakter, egy nagybetűvel és egy számmal.",
@@ -56,7 +61,22 @@ class AccountForm(forms.Form):
         return values
 
 
-class SetupForm(AccountForm):
+class StrictIntegerField(forms.IntegerField):
+    def to_python(self, value):
+        if value not in self.empty_values and not re.fullmatch(r"[+-]?[0-9]+", str(value).strip()):
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
+        return super().to_python(value)
+
+
+class ConfigurationForm(forms.Form):
+    invite_hours = StrictIntegerField(
+        label="Meghívó érvényessége (óra)", min_value=1, max_value=2147483647,
+        help_text="A módosítás csak az ezután kiadott meghívókra vonatkozik.",
+        widget=forms.NumberInput(attrs={"step": 1}),
+    )
+
+
+class SetupForm(InvitationForm, FirstPasswordForm):
     setup_code = password_field("Telepítői kód", "off")
     field_order = ["setup_code", "name", "email", "password", "confirm_password"]
 

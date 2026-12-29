@@ -8,6 +8,7 @@ SECRET_KEY = os.environ.get("MAIR_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured("A MAIR_SECRET_KEY környezeti változó megadása kötelező.")
 MAIR_SETUP_CODE = os.environ.get("MAIR_SETUP_CODE", "")
+MAIR_VERSION = "0.1.0-dev"
 DEBUG = False
 ALLOWED_HOSTS = ["127.0.0.1"]
 ROOT_URLCONF = "mair.urls"
@@ -24,13 +25,16 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "gazda.middleware.local_account_gate",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    "gazda.middleware.LocalCsrfMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "APP_DIRS": True,
-    "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    "OPTIONS": {"context_processors": [
+        "django.template.context_processors.request",
+        "gazda.context_processors.application_version",
+    ]},
 }]
 DATABASES = {"default": {
     "ENGINE": "django.db.backends.sqlite3",
@@ -47,7 +51,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CSRF_COOKIE_HTTPONLY = True
 CSRF_FAILURE_VIEW = "gazda.views.csrf_failure"
 SECURE_REFERRER_POLICY = "same-origin"
-# Django's development access/exception logs can contain raw request URLs.
+EMAIL_BACKEND = "gazda.mail.PrivateFileBackend"
+EMAIL_FILE_PATH = os.environ.get("MAIR_MAIL_PATH") or BASE_DIR / ".mair-mail"
+DEFAULT_FROM_EMAIL = "mair@localhost"
+# Suppress built-in access/exception logs containing unredacted paths.
+# The account gate records only a masked path for invitation requests.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

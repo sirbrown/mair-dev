@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from gazda import views
 
@@ -8,6 +8,9 @@ urlpatterns = [
     path("belepes/", views.sign_in, name="login"),
     path("kilepes/", views.sign_out, name="logout"),
     path("felhasznalok/uj/", views.new_user, name="new_user"),
+    path("adminisztracio/konfiguracio/", views.configuration, name="configuration"),
+    path("meghivas/<str:token>/", views.redeem_invitation, name="redeem_invitation"),
+    re_path(r"^meghivas/.*$", views.redeem_invitation, {"token": ""}),
     path("profil/", views.profile, name="profile"),
 ]
 

@@ -1,8 +1,11 @@
 """Full local synthetic journey; uses two fresh SQLite databases and Chromium contexts."""
 
 import argparse
+from email import policy
+from email.parser import BytesParser
 import os
 from pathlib import Path
+import shutil
 import secrets
 import socket
 import sqlite3
@@ -10,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
+from urllib.parse import urlsplit
 from urllib.request import build_opener, ProxyHandler, Request
 
 from playwright.sync_api import expect, sync_playwright
@@ -18,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SETUP, LOGIN, PROFILE, USERS, LOGOUT = (
     "/regisztracio/", "/belepes/", "/profil/", "/felhasznalok/uj/", "/kilepes/"
 )
+CONFIG = "/adminisztracio/konfiguracio/"
+INVITE_DATA = {"name": "Minta User", "email": "user@example.test"}
 ADMIN = {"name": "Minta Admin", "email": "admin@example.test", "password": "Synthetic1"}
 USER = {"name": "Minta User", "email": "user@example.test", "password": "Synthetic2"}
 A = {
@@ -54,6 +61,7 @@ def headed(page, url, title):
 
 def screen(page, output=None):
     assert page.locator("html").get_attribute("lang") == "hu"
+    expect(page.locator("footer").get_by_text("0.1.0-dev", exact=True)).to_have_count(1)
     assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('input:not([type=hidden])')]
         .every(field => field.labels.length && field.labels[0].textContent.trim())""")
@@ -105,6 +113,7 @@ def inspect_database(path):
         ).fetchall()
         assert len(rows) == 2
         assert db.execute("SELECT COUNT(*) FROM gazda_account").fetchone() == (2,)
+        assert db.execute("SELECT COUNT(*) FROM gazda_invitation").fetchone() == (0,)
         assert db.execute("SELECT singleton FROM gazda_setupreservation").fetchall() == [(1,)]
         for row, expected, account in zip(rows, (A, U), (ADMIN, USER), strict=True):
             assert row[3] == account["email"]
@@ -166,7 +175,56 @@ def stop(process):
         process.wait()
 
 
-def exercise(browser, width, output, db_path, base, setup_code):
+def redeem(context, base, mail_path):
+    try:
+        paths = list(mail_path.iterdir())
+        assert len(paths) == 1 and mail_path.stat().st_mode & 0o777 == 0o700
+        with paths[0].open("rb") as stream:
+            message = BytesParser(policy=policy.default).parse(stream)
+        assert str(message["To"]) == USER["email"]
+        body = message.get_body().get_content()
+        links = [line.strip() for line in body.splitlines() if line.startswith("http")]
+        assert len(links) == 1 and USER["password"] not in body
+        link = links[0]
+        uri = urlsplit(link)
+        assert (uri.scheme, uri.netloc, uri.query, uri.fragment) == ("http", urlsplit(base).netloc, "", "")
+        assert uri.path.startswith("/meghivas/")
+
+        page = context.new_page()
+        response = page.goto(link)
+        assert response.status == 200 and response.headers["referrer-policy"] == "no-referrer"
+        assert "no-store" in response.headers["cache-control"]
+        expect(page.get_by_role("heading", level=1)).to_have_text("Első jelszó beállítása")
+        screen(page)
+        assert page.request.get(link).status == 200
+        assert page.request.post(link, form={}).status == 403
+        fill(page, {"password": USER["password"], "confirm_password": "Mismatch1"})
+        keyboard_submit(page, "Jelszó beállítása")
+        expect(page.get_by_text("A két jelszó nem egyezik.")).to_be_visible()
+        expect(page.locator('input[name=password]')).to_have_value("")
+        assert uri.path not in page.content()
+        screen(page)
+        form_token = csrf(page)
+        fill(page, {"password": USER["password"], "confirm_password": USER["password"]})
+        keyboard_submit(page, "Jelszó beállítása")
+        headed(page, base + LOGIN, "Belépés")
+        assert page.request.get(base + PROFILE, max_redirects=0).headers["location"] == LOGIN
+        invalid = page.request.get(link)
+        replay = page.request.post(link, form={"csrfmiddlewaretoken": form_token})
+        tampered = page.request.get(link[:-1] + "x/")
+        assert invalid.status == replay.status == tampered.status == 400
+        assert invalid.text() == replay.text() == tampered.text()
+        assert "A meghívó nem érvényes" in invalid.text() and USER["email"] not in invalid.text()
+        return uri.path
+    except Exception as exc:
+        # Playwright exceptions can include the navigation URL. Do not retain or print it.
+        failed_line = traceback.extract_tb(exc.__traceback__)[0].lineno
+        raise RuntimeError(
+            f"A meghívó böngészőpróbája sikertelen (ellenőrzés sora: {failed_line}); nincs nyers kérésút."
+        ) from None
+
+
+def exercise(browser, width, output, db_path, mail_path, base, setup_code):
     a_ctx = browser.new_context(viewport={"width": width, "height": 900}, locale="hu-HU")
     u_ctx = browser.new_context(viewport={"width": width, "height": 900}, locale="hu-HU")
     admin, user = a_ctx.new_page(), u_ctx.new_page()
@@ -195,17 +253,47 @@ def exercise(browser, width, output, db_path, base, setup_code):
         headed(admin, base + LOGIN, "Belépés")
         assert admin.request.get(base + SETUP).status == 404
         login(admin, base, ADMIN, output / f"{width}-02-login-error.png", wrong=True)
+        assert not mail_path.exists()
+        user.goto(base + LOGIN)
+        for route in (USERS, CONFIG):
+            assert user.request.get(base + route, max_redirects=0).headers["location"] == LOGIN
+            assert user.request.post(base + route, max_redirects=0, form={}).headers["location"] == LOGIN
+        expect(user.get_by_role("group", name="Adminisztráció")).to_have_count(0)
+        tab_to(admin, admin.get_by_role("link", name="Konfiguráció"))
+        admin.keyboard.press("Enter")
+        headed(admin, base + CONFIG, "Konfiguráció")
+        expect(admin.get_by_label("Meghívó érvényessége (óra)")).to_have_value("24")
+        assert admin.request.post(base + CONFIG, form={"invite_hours": "1"}).status == 403
+        fill(admin, {"invite_hours": ""})
+        # Empty required fields are normally blocked by Chromium; submit once
+        # without native validation to verify server rendering and focus order.
+        admin.locator("main form").evaluate("(form) => form.noValidate = true")
+        keyboard_submit(admin, "Konfiguráció mentése")
+        expect(admin.locator("#id_invite_hours_error")).to_be_visible()
+        screen(admin, output / f"{width}-03-configuration-error.png")
+        fill(admin, {"invite_hours": "1"})
+        keyboard_submit(admin, "Konfiguráció mentése")
+        headed(admin, base + CONFIG, "Konfiguráció")
+        expect(admin.get_by_label("Meghívó érvényessége (óra)")).to_have_value("1")
+        screen(admin, output / f"{width}-03-configuration.png")
+
         tab_to(admin, admin.get_by_role("link", name="Felhasználókezelés"))
         admin.keyboard.press("Enter")
-        headed(admin, base + USERS, "Új felhasználó")
-        fill(admin, USER | {"confirm_password": "Mismatch1"})
-        keyboard_submit(admin, "Felhasználó létrehozása")
-        expect(admin.get_by_text("A két jelszó nem egyezik.")).to_be_visible()
+        headed(admin, base + USERS, "Új felhasználó meghívása")
+        assert admin.locator('main input:not([type=hidden])').count() == 2
+        fill(admin, INVITE_DATA)
+        keyboard_submit(admin, "Meghívó kiadása")
+        expect(admin.get_by_role("status")).to_contain_text("helyi levélbefogóba került")
+        screen(admin, output / f"{width}-03-invitation-captured.png")
+        fill(admin, INVITE_DATA)
+        keyboard_submit(admin, "Meghívó kiadása")
+        expect(admin.get_by_text("már van érvényes meghívó", exact=False)).to_be_visible()
         screen(admin)
-        fill(admin, USER | {"confirm_password": USER["password"]})
-        keyboard_submit(admin, "Felhasználó létrehozása")
-        expect(admin.get_by_role("status")).to_contain_text("A felhasználó létrejött")
-        screen(admin, output / f"{width}-03-user-created.png")
+        with sqlite3.connect(db_path) as db:
+            assert db.execute("SELECT COUNT(*) FROM gazda_account").fetchone() == (1,)
+            assert db.execute("SELECT email, invite_hours FROM gazda_invitation").fetchall() == [(USER["email"], 1)]
+        with browser.new_context(viewport={"width": width, "height": 900}, locale="hu-HU") as recipient:
+            private_path = redeem(recipient, base, mail_path)
         tab_to(admin, admin.get_by_role("link", name="Gazdálkodói profil"))
         admin.keyboard.press("Enter")
         headed(admin, base + PROFILE, "Gazdálkodói profil")
@@ -224,10 +312,10 @@ def exercise(browser, width, output, db_path, base, setup_code):
         expect(user.get_by_label("Adóazonosító jel")).to_have_value("")
         assert A["family_name"] not in user.content() and A["tax_id"] not in user.content()
         expect(user.get_by_role("link", name="Felhasználókezelés")).to_have_count(0)
-        assert user.request.get(base + USERS).status == 403
-        assert user.request.post(base + USERS, form={
-            "csrfmiddlewaretoken": csrf(user), **USER,
-        }).status == 403
+        expect(user.get_by_role("link", name="Konfiguráció")).to_have_count(0)
+        for route, data in ((USERS, INVITE_DATA), (CONFIG, {"invite_hours": "2"})):
+            assert user.request.get(base + route).status == 403
+            assert user.request.post(base + route, form=data | {"csrfmiddlewaretoken": csrf(user)}).status == 403
         screen(user, output / f"{width}-06-user-empty.png")
         fill(user, U)
         keyboard_submit(user, "Profil mentése")
@@ -248,6 +336,7 @@ def exercise(browser, width, output, db_path, base, setup_code):
             expect(page.get_by_text(data["tax_id"], exact=True)).to_be_visible()
             logout(page, base)
         assert inspect_database(db_path) == rows
+        return private_path
     finally:
         u_ctx.close()
         a_ctx.close()
@@ -255,9 +344,14 @@ def exercise(browser, width, output, db_path, base, setup_code):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--chromium", required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--chromium", default=shutil.which("chromium"))
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if not args.chromium:
+        parser.error("adja meg a helyi Chromium futtatható fájlját: --chromium")
+    if args.output is None:
+        args.output = Path(tempfile.mkdtemp(prefix="mair-browser-evidence-"))
+    print(f"Evidence: {args.output}", flush=True)
     args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chromium)
@@ -265,6 +359,7 @@ def main():
         for width in (360, 1280):
             with tempfile.TemporaryDirectory(prefix="mair-browser-") as tmp:
                 db_path = Path(tmp) / "browser.sqlite3"
+                mail_path = Path(tmp) / "capture"
                 with socket.socket() as sock:
                     sock.bind(("127.0.0.1", 0))
                     port = sock.getsockname()[1]
@@ -272,6 +367,7 @@ def main():
                     "MAIR_SECRET_KEY": secrets.token_urlsafe(48),
                     "MAIR_SETUP_CODE": secrets.token_urlsafe(24),
                     "MAIR_DB_PATH": str(db_path),
+                    "MAIR_MAIL_PATH": str(mail_path),
                     "PYTHONUNBUFFERED": "1",
                 }
                 subprocess.run([sys.executable, "manage.py", "migrate", "--noinput", "--verbosity", "0"],
@@ -280,7 +376,9 @@ def main():
                 with (args.output / f"{width}-server.log").open("w+") as log:
                     server = start(env, port, log)
                     try:
-                        exercise(browser, width, args.output, db_path, base, env["MAIR_SETUP_CODE"])
+                        private_path = exercise(
+                            browser, width, args.output, db_path, mail_path, base, env["MAIR_SETUP_CODE"]
+                        )
                     finally:
                         stop(server)
                     restarted = env.copy()
@@ -292,16 +390,20 @@ def main():
                         assert page.request.post(base + SETUP, form={}).status == 404
                         login(page, base, ADMIN)
                         expect(page.get_by_text(A["family_name"], exact=True)).to_be_visible()
+                        page.goto(base + CONFIG)
+                        expect(page.get_by_label("Meghívó érvényessége (óra)")).to_have_value("1")
+                        screen(page)
                         page.context.close()
                     finally:
                         stop(server)
                     log.seek(0)
                     contents = log.read()
                     assert "Starting development server" in contents
+                    assert private_path not in contents, "Raw invitation path in server log."
                     for value in (env["MAIR_SETUP_CODE"], env["MAIR_SECRET_KEY"], A["tax_id"], U["tax_id"],
                                   ADMIN["password"], USER["password"], "?id=", "WrongSyntheticCode"):
                         assert value not in contents
-                print(f"{width}px PASS — full journey, two contexts, bidirectional isolation, "
+                print(f"{width}px PASS — configuration persisted, file capture, retry/redeem/replay, fresh login, bidirectional isolation, "
                       "DB/hash checks, server restart, log check, keyboard and layout", flush=True)
         browser.close()
 

@@ -6,8 +6,12 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .forms import AccountForm, LoginForm, ProfileForm, SetupForm
-from .models import Account, FarmerProfile, SetupReservation, setup_finished
+from .forms import ConfigurationForm, FirstPasswordForm, InvitationForm, LoginForm, ProfileForm, SetupForm
+from .invitations import (
+    AddressInUse, CaptureFailed, InvalidInvitation, LiveInvitationExists,
+    consume_invitation, find_live_invitation, issue_invitation,
+)
+from .models import Account, Configuration, FarmerProfile, SetupReservation, setup_finished
 
 
 def error_page(request, status, title, detail):
@@ -100,27 +104,71 @@ def sign_out(request):
 
 
 @require_http_methods(["GET", "POST"])
+def configuration(request):
+    if request.user.role != Account.Role.ADMIN:
+        return forbidden(request)
+    current = Configuration.objects.get(pk=1)
+    form = ConfigurationForm(
+        request.POST if request.method == "POST" else None,
+        initial={"invite_hours": current.invite_hours},
+    )
+    if request.method == "POST":
+        if unexpected_fields(request, ConfigurationForm):
+            return bad_request(request)
+        if form.is_valid():
+            Configuration.objects.filter(pk=1).update(invite_hours=form.cleaned_data["invite_hours"])
+            return redirect("configuration")
+    return render(request, "gazda/configuration.html", {"form": form})
+
+
+@require_http_methods(["GET", "POST"])
 def new_user(request):
     if request.user.role != Account.Role.ADMIN:
         return forbidden(request)
-    form = AccountForm(request.POST if request.method == "POST" else None)
+    form = InvitationForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
-        if unexpected_fields(request, AccountForm):
+        if unexpected_fields(request, InvitationForm) or request.FILES:
             return bad_request(request)
         if form.is_valid():
             try:
-                with transaction.atomic():
-                    create_account(form.cleaned_data, Account.Role.USER)
-            except IntegrityError:
-                if not Account.objects.filter(email=form.cleaned_data["email"]).exists():
-                    raise
+                issue_invitation(request, **form.cleaned_data)
+            except AddressInUse:
                 form.add_error("email", "Ez az e-mail-cím már használatban van.")
+            except LiveInvitationExists:
+                form.add_error("email", "Erre az e-mail-címre már van érvényes meghívó.")
+            except CaptureFailed:
+                form.add_error(None, "A helyi levélbefogás sikertelen. Próbálkozzon újra.")
             else:
-                request.session["new_user_success"] = True
+                request.session["invitation_captured"] = True
                 return redirect("new_user")
     return render(request, "gazda/new_user.html", {
-        "form": form, "created": request.session.pop("new_user_success", False)
+        "form": form, "captured": request.session.pop("invitation_captured", False)
     })
+
+
+def invalid_invitation(request):
+    return error_page(
+        request, 400, "A meghívó nem érvényes",
+        "Ezzel a meghívóval nem lehet jelszót beállítani. Kérjen új meghívót az Admintól.",
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def redeem_invitation(request, token):
+    invitation = find_live_invitation(token)
+    if invitation is None:
+        return invalid_invitation(request)
+    form = FirstPasswordForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST":
+        if unexpected_fields(request, FirstPasswordForm) or request.FILES:
+            return bad_request(request)
+        if form.is_valid():
+            try:
+                consume_invitation(invitation, form.cleaned_data["password"])
+            except InvalidInvitation:
+                return invalid_invitation(request)
+            return redirect("login")
+    return render(request, "gazda/redeem_invitation.html", {"form": form})
 
 
 @require_http_methods(["GET", "POST"])

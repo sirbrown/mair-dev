@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models.functions import Lower
@@ -64,3 +66,24 @@ class FarmerProfile(models.Model):
 
 def setup_finished():
     return SetupReservation.objects.exists() or Account.objects.exists()
+
+
+class Configuration(models.Model):
+    singleton = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    invite_hours = models.PositiveIntegerField(default=24)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(singleton=1), name="configuration_only_one_row"),
+            models.CheckConstraint(
+                condition=models.Q(invite_hours__range=(1, 2147483647)), name="configuration_invite_hours_range"
+            ),
+        ]
+
+
+class Invitation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=150)
+    issued_at = models.DateTimeField()
+    invite_hours = models.PositiveIntegerField()

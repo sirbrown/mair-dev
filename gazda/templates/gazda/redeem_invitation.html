@@ -1,0 +1,15 @@
+{% extends "gazda/base.html" %}
+{% block title %}Első jelszó beállítása{% endblock %}
+{% block content %}
+  <section class="card">
+    <p class="eyebrow">Meghívás</p>
+    <h1>Első jelszó beállítása</h1>
+    <p class="intro">Válasszon jelszót a belépéshez. A beállítás után a belépőoldalra jut.</p>
+    {% include "gazda/form_errors.html" %}
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}{% include "gazda/field.html" %}{% endfor %}
+      <button type="submit">Jelszó beállítása</button>
+    </form>
+  </section>
+{% endblock %}
