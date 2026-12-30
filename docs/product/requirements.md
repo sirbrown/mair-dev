@@ -22,7 +22,7 @@ REQ-001-10. A MAIR visszakereshető alkalmazáshibanaplót vezet valamennyi vár
 
 **REQ-002**:  
 Funkció: Felhasználókezelés  
-Helye a menüstruktúrában: Adminisztráció \-\> Felhasználókezelés  
+Helye a menüstruktúrában: Adminisztráció / Felhasználókezelés  
 Jogosultsági szint: Admin  
 Leírás:   
 A weboldal 3 felhasználói jogosultsági szintet különböztet meg:
@@ -33,14 +33,6 @@ A weboldal 3 felhasználói jogosultsági szintet különböztet meg:
 
 Amennyiben a weboldal még nem rendelkezik regisztrált felhasználóval, akkor az első betöltéskor új felhasználó regisztrációját kéri, amely Admin szintű. Ekkor az email cím mellett a jelszót kétszer kell megadni.  Amíg ez nem történik meg a webalkalmazás egyetlen funkciója sem használható. Az első regisztrációhoz egyszer használatos telepítői kód szükséges.  
 A web applikációban regisztrált felhasználói bejelentkezés hiányában kizárólag Vendég jogosultsággal használhatók a funkciók.  
-Az Admin szintű felhasználó felhasználókezelői jogosultságai:
-
-- beállíthatja más felhasználó jogosultsági szintjét,   
-- jelszó visszaállítás,  
-- új felhasználó hozzáadása,
-- aktív és inaktív felhasználók listázása,
-- profil reaktiválása és inaktiválása (törlése),
-- profil végleges törlése.
 
 Az Admin szintű felhasználó számára elérhető az adminisztrációs felület, amelynek egyik funkciója a felhasználókezelés.
 
@@ -51,10 +43,27 @@ REQ-002-04. A jelszó követelmény: minimum 8 karakter hosszúságú, melyből 
 REQ-002-05. Az utolsó aktív Admin fiókja nem törölhető, jogosultsága nem csökkenthető.
 REQ-002-06. Jelszó visszaállítás esetén egyszer használatos, lejáró jelszóbeállító linket küld  a rendszer az email címre.A jelszóbeállító link érvényességi idejét az Admin szintű user, órában, a konfigurációs felületen adhatja meg, alapesetben 24 óra. 
 REQ-002-07. A felhasználói profil végleges törlése esetén a profilhoz kapcsolt gazdálkodó profil, és az ezekhez kapcsolt valamennyi adat véglegesen törlődik a rendszerből. Végleges törlést csak Admin szintű felhasználó indíthat.
+REQ-002-08. Az Admin szintű felhasználó a Felhasználókezelés menüpontban az alábbi tevékenységeket véhezheti:
+- beállíthatja más felhasználó jogosultsági szintjét,   
+- jelszó visszaállítást kezdeményezhet,  
+- új felhasználót hívhat meg,
+- aktív és inaktív felhasználók listázása,
+- profil reaktiválása és inaktiválása (törlése),
+- profil végleges törlése.
+Ezen a felületen a felhasználók listájának sorai a következő adatokat és gombokat tartalmazza:
+- felhasználó email címe,
+- felhasználó neve,
+- jogosultsági szintje,
+- fiók státusza (aktív / inaktív)
+- jelszóvisszaállítás kezdeményezése gomb,
+- inaktiválás kezdeményezése gomb,
+- végleges törlés kezdeményezése gomb.
+REQ-002-09. Inaktivált fiókba bejelentkezést a MAIR elutasítja, arra csak reaktiválást követően kerülhet sor. Inaktivált fiókhoz tartozó email címre új regisztráció indítása reaktiválja a fiókot.
+
 
 **REQ-003:**  
 Funkció: Számlaadat import  
-Helye a menüstruktúrában: Adózás \-\> Számla import  
+Helye a menüstruktúrában: Adózás / Számla import  
 Jogosultsági szint: User
 
 Ez a funkció bevallások kitöltéséhez és egyéb pénzügyi kimutatások elkészítéséhez szükséges számlaadatok megszerzését szolgálja. 
@@ -199,7 +208,7 @@ REQ-003-07. Az azonos számla teljes tétellistáját cserélje le a rendszer, n
 
 **REQ-004:**  
 Funkció: Mezőgazdasági ingatlanok alapnyilvántartása  
-Helye a menüstruktúrában: Adminisztráció \-\> Mezőgazdasági ingatlanok alapnyilvántartása  
+Helye a menüstruktúrában: Adminisztráció / Mezőgazdasági ingatlanok alapnyilvántartása  
 Jogosultsági szint: Admin  
 Leírás:   
 A MAIR funkcióihoz szükség van a gazdaságban lévő termőföldek, erdők és egyéb, hasznosítás alatt álló ingatlanok fő adatainak nyilvántartása. Az adatok forrása az állami ingatlan-nyilvántartás, az adatokat az Admin szintű felhasználó tölti fel. Az ingatlan alapnyilvántartás, mint törzsadat nyilvántartás, közös a MAIR valamennyi felhasználója között, nem kötődik felhasználói profilhoz, hanem valamennyi felhasználó által használható adathalmaz.
@@ -223,7 +232,7 @@ Minta import fájl: docs\\product\\Ingatlan\_alap\_import.xlsx
 
 **REQ-005:**  
 Funkció: Mezőgazdasági termőterület nyilvántartása  
-Helye a menüstruktúrában: Gazdaság \-\> Termőterületek nyilvántartása  
+Helye a menüstruktúrában: Gazdaság / Termőterületek nyilvántartása  
 Jogosultsági szint: User  
 Leírás: 
 
@@ -260,7 +269,7 @@ Minta excel fájl: docs\\product\\Termőföld\_használati\_import.xlsx
 
 **REQ-006**:  
 Funkció: Mezőgazdasági gázolaj-felhasználás jövedéki adójának visszaigénylésével kapcsolatos adóbevallás 
-Helye a menüstruktúrában: Adózás \-\> Gázolaj jövedékiadó visszatérítés  
+Helye a menüstruktúrában: Adózás / Gázolaj jövedékiadó visszatérítés  
 Jogosultsági szint: User  
 Leírás: A webalkalmazás egyik adózással kapcsolatos funkciója a mezőgazdasági gázolaj visszatérítéshez kapcsolódó bevallás elkészítése állományokban feltöltött vagy adatkapcsolat útján letöltött számla adatok alapján. Ez a funkció csak regisztrált felhasználó (User) számára érhető el.
 
@@ -335,7 +344,7 @@ REQ-007-03. A pertnernyilvántartás valamennyi adata gazdálkodói profilhoz k�
 
 **REQ-008**:  
 Funkció: Gazdálkodói Profil  
-Helye a menüstruktúrában: Felhasználói fiók \-\> Gazdálkodói profil  
+Helye a menüstruktúrában: Felhasználói fiók / Gazdálkodói profil  
 Jogosultsági szint: User  
 Leírás:  
 A gazdálkodói profil a felhasználóhoz tartozó adategyüttes, amelynek felhasználásával a MAIR a felhasználót gazdálkodóként azonosítja az állami szervek előtt.
@@ -379,10 +388,13 @@ Ezeken felül itt kell megadni a NAV Online Számla adatkapcsolathoz, valamin az
 
 Kötelező adatok, amelyek nélkül a gazdálkodói profil nem menthető: vezetéknév, keresztnév, adószám részei, lakcím részei, adóazonosító jel.
 
+REQ-008-01. Felhasználói profil a gazdálkodói profil rögzítése nélkül is létrehozható, azonban a gazdálkodói profilt igénylő funkciók nem használhatók annak rögzítéséig. 
+REQ-008-02. Gazdálkodói profil a bejelentkezést követően bármikor rögzíthető első alkalommal. A rögzítés sornán a kötelező adatokon felül megadható valamennyi egyéb, a gazdálkodói profilban tárolt nem kötelező adat is.
+REQ-008-03. A gazdálkodói profil adatai rögzítést követően bármikor módosíthatóak.
 
 **REQ-009**:  
 Funkció: Felhasználói profil szerkesztése  
-Helye a menüstruktúrában: Felhasználói fiók \-\> Felhasználói profil  
+Helye a menüstruktúrában: Felhasználói fiók / Felhasználói profil  
 Jogosultsági szint: User  
 Leírás:  
 A User ebben a menüpontban szerkesztheti az adatait, módosíthatja jelszavát, törölheti fiókját.  
@@ -393,7 +405,7 @@ Javaslat: a “felhasználói fiók” menüpont a felhasználói avatárra katt
 
 **REQ-010**:  
 Funkció: Konfigurációs felület  
-Helye a menüstruktúrában: Adminisztráció \-\> Konfiguráció   
+Helye a menüstruktúrában: Adminisztráció / Konfiguráció   
 Jogosultsági szint: Admin 
 Leírás:
 Az Admin a konfigurációs felületen tudja megadni a MAIR működését befolyásoló beállításokt.
