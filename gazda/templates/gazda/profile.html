@@ -1,4 +1,5 @@
 {% extends "gazda/base.html" %}
+{% load static %}
 {% block title %}Gazdálkodói profil{% endblock %}
 {% block layout %}profile-main{% endblock %}
 {% block content %}
@@ -15,16 +16,22 @@
           <h2>{{ label }}</h2>
           <dl class="field-grid">
             {% for field in fields %}
-              <div class="field field-{{ field.name }}"><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>
+              <div class="field field-{{ field.name }}"><dt>{{ field.label }}</dt><dd>{{ field.value|default:"—" }}</dd></div>
             {% endfor %}
           </dl>
         </section>
       {% endfor %}
+      <section class="profile-group">
+        <h2>Bankszámlák</h2>
+        {% if numbers %}<ol>{% for number in numbers %}<li>{{ number }}</li>{% endfor %}</ol>{% else %}<p>Nincs rögzített bankszámla.</p>{% endif %}
+      </section>
+      <a class="button" href="{% url 'profile' %}?szerkesztes=1">Szerkesztés</a>
     {% else %}
-      <p class="intro">A saját profil létrehozásához töltse ki az összes mezőt. Az adatok mentés után itt olvashatók; ezen a felületen nem módosíthatók.</p>
+      <p class="intro">A csillaggal jelölt mezők kötelezők. A többi érték és a bankszámlák megadása opcionális.</p>
       {% include "gazda/form_errors.html" %}
       <form method="post" action="{% url 'profile' %}">
         {% csrf_token %}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
         {% for label, fields in groups %}
           <fieldset class="profile-group">
             <legend>{{ label }}</legend>
@@ -33,8 +40,24 @@
             </div>
           </fieldset>
         {% endfor %}
-        <button type="submit">Profil mentése</button>
+        <fieldset class="profile-group" data-bank-list>
+          <legend>Bankszámlák (opcionális)</legend>
+          {{ banks.management_form }}
+          {{ banks.non_form_errors }}
+          <div data-bank-rows>
+          {% for row in banks %}
+            {% include "gazda/bank_row.html" %}
+          {% endfor %}
+          </div>
+          <template data-empty-bank>{% include "gazda/bank_row.html" with row=banks.empty_form %}</template>
+          <button type="button" data-add-bank hidden>Bankszámlasor hozzáadása</button>
+        </fieldset>
+        <div class="actions">
+          <button type="submit">Profil mentése</button>
+          {% if editing %}<a href="{% url 'profile' %}">Mégse</a>{% endif %}
+        </div>
       </form>
+      <script src="{% static 'gazda/bank_rows.js' %}" defer></script>
     {% endif %}
   </section>
 {% endblock %}

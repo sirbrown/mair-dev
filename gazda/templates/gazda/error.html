@@ -5,6 +5,11 @@
     <p class="eyebrow">MAIR / Tájékoztatás</p>
     <h1>{{ title }}</h1>
     <p class="intro">{{ detail }}</p>
-    <a class="button" href="{% url 'home' %}">Vissza a kezdőoldalra</a>
+    {% include "gazda/error_id.html" %}
+    {% if back %}
+      <a class="button" href="{% url back %}">{% if back == "register_user" %}Új regisztráció indítása{% elif back == "profile" %}Gazdálkodói profil megnyitása{% else %}Vissza a felhasználókhoz{% endif %}</a>
+    {% else %}
+      <a class="button" href="{% url 'home' %}">Vissza a kezdőoldalra</a>
+    {% endif %}
   </section>
 {% endblock %}

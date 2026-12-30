@@ -1,7 +1,7 @@
 # MAIR — helyi gazdálkodói fiók
 
-A MAIR első szelete az első Admin fiókot, az önkiszolgáló User-regisztrációt, az Admin által kiadott User-meghívást és a
-fiókonként elkülönített, mentés után csak olvasható gazdálkodói profilt kezeli. Kizárólag helyi
+A MAIR kezeli az első Admin fiókot, az önkiszolgáló User-regisztrációt, az Admin-meghívást,
+a fiókok életciklusát és a fiókonként elkülönített, szerkeszthető gazdálkodói profilt. Kizárólag helyi
 HTTP fejlesztői használatra készült; nem éles telepítési útmutató.
 
 ## Helyi indítás
@@ -52,8 +52,7 @@ a helyi böngészőben nyissa meg; ne tegye terminálnaplóba, képernyőképbe,
 megosztott anyagba. A fájl törlése önmagában nem érvényteleníti a meghívót.
 
 Kézi próba előtt hozzon létre külön, hozzáférés-korlátozott ideiglenes könyvtárat
-(`mktemp -d`), és az abban kijelölt külön fájlra/könyvtárra állítsa a `MAIR_DB_PATH`
-és `MAIR_MAIL_PATH` változókat. Csak szintetikus fiókokkal próbáljon. A próba után
+(`mktemp -d`), és az abban kijelölt külön fájlra/könyvtárra állítsa a `MAIR_DB_PATH`, `MAIR_MAIL_PATH` és `MAIR_LOG_PATH` változókat. Csak szintetikus fiókokkal próbáljon. A próba után
 állítsa le a kiszolgálót, és csak az erre a próbára létrehozott könyvtárat távolítsa el
 az SQLite-fájllal és a befogott levelekkel együtt. Ne töröljön meglévő adatbázist vagy más
 próba/környezet leveleit.
@@ -62,9 +61,52 @@ Meglévő helyi adatbázis frissítése előtt leállított kiszolgálónál ké
 Visszalépéshez a korábbi kódot külön, a frissítés előtti másolattal indítsa; függő
 meghívókat a régi alkalmazással ne szolgáljon ki.
 
+### Fiókok és gazdálkodói profil
+
+A Felhasználókezelésből az Admin meghívhat, szerepet módosíthat, jelszó-visszaállítást
+indíthat, inaktiválhat, reaktiváló linket küldhet és külön megerősítéssel törölhet.
+Az utolsó aktív Admin fiókja védett. Az inaktiválás megőrzi az adatokat, az inaktív fiók
+reaktiválását a nyilvános regisztráció is elindíthatja. A link megnyitása nem módosít fiókot,
+új jelszót kell beállítani. A nyilvános felület a cím állapotát nem árulja el. A visszaállító
+link beváltása után az új jelszóval külön kell belépni.
+
+A gazdálkodói profil nélkül is használható a fiók. A saját mentett profil a Szerkesztés
+gombbal javítható. A tíz kötelező mező mellett az opcionális mezők és a bankszámlák már az
+első mentéskor is rögzíthetők. A számlasornál az Eltávolítás jelölés a Mentéskor érvényesül;
+a Mégse semmilyen változtatást nem végez.
+
+### Hibakeresés helyben
+
+A UTF-8 JSON-soros hibanapló alapból `$XDG_STATE_HOME/mair/errors.jsonl`, ennek hiányában
+`~/.local/state/mair/errors.jsonl`. A `MAIR_LOG_PATH` fájlnevet (nem könyvtárat) jelöl;
+a repón, a webgyökéren és a statikus tartalmon kívüli privát helyet válasszon. A fájl
+0600 jogú, a program az új naplókönyvtárat 0700 joggal hozza létre. Legfeljebb 5 MiB-os
+aktív fájl mellett három korábbi példány van (`.1`–`.3`). Egy helyi kiszolgálófolyamat
+szálai közösen forgatják a fájlt; több folyamat ugyanarra a fájlra ne írjon. Ha a
+fájl nem írható, ugyanaz a szűrt esemény és egy rövid figyelmeztetés kerül a standard
+hibakimenetre; ellenőrizze a jogosultságot és a szabad helyet.
+
+A lap vagy a válasz `X-Error-ID` fejlécében látott azonosítóval keressen, a csillag
+az aktív és a forgatott példányokat is vizsgálja:
+
+```bash
+read -r -p 'Hibaazonosító: ' hibaazonosito
+grep -F -- '"id":"'"$hibaazonosito"'"' "${MAIR_LOG_PATH:-${XDG_STATE_HOME:-$HOME/.local/state}/mair/errors.jsonl}"*
+```
+
+A napló nem személyes auditarchívum: nem rögzít nyers kérést, kivételüzenetet vagy
+levéltartalmat. Éles vagy külső webszerver saját naplóit, megőrzését és hozzáférését
+külön kell megtervezni. A végleges törlést az alkalmazás nem tudja visszavonni.
+
 ## Ellenőrzés
 
 ```bash
+umask 077
+proba=$(mktemp -d)
+export MAIR_DB_PATH="$proba/proba.sqlite3" MAIR_MAIL_PATH="$proba/levelek" MAIR_LOG_PATH="$proba/hibak.jsonl"
+read -r MAIR_SECRET_KEY MAIR_SETUP_CODE < <(python -c 'import secrets; print(secrets.token_hex(32), secrets.token_hex(24))')
+export MAIR_SECRET_KEY MAIR_SETUP_CODE
+python manage.py migrate --noinput
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test
@@ -75,5 +117,5 @@ helyileg elérhető Chromiummal, új szintetikus adatbázissal mindkét mérethe
 
 ```bash
 python -m pip install -r requirements-browser.txt
-python scripts/browser_check.py --chromium "$(command -v chromium)" --output /tmp/mair-browser
+python scripts/browser_check.py --chromium "$(command -v chromium)" --output "$(mktemp -d)"
 ```

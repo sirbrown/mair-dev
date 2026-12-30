@@ -23,6 +23,12 @@ PASSWORDS = {"password": PASSWORD, "confirm_password": PASSWORD}
 ISSUE_TIME = datetime(2026, 2, 1, tzinfo=timezone.utc)
 
 
+def without_error_id(response):
+    identifier = response.headers["X-Error-ID"].encode()
+    assert response.content.count(identifier) == 1
+    return response.content.replace(identifier, b"[hibaazonosito]")
+
+
 def captured_target(message):
     return urlsplit(message.body.strip().splitlines()[-1])
 
@@ -107,10 +113,9 @@ class InvitationTest(TestCase):
     def test_ac4_retry_consumption_uniform_invalid_response_and_fresh_login(self):
         target = self.issue()
         visitor = Client(enforce_csrf_checks=True)
-        with self.assertLogs("gazda.access", level="INFO") as logs:
-            response = visitor.get(target)
-            self.assertEqual(visitor.get(target).status_code, 200)
-        self.assertTrue(all("/meghivas/[kitakarva]/" in line and target not in line for line in logs.output))
+        response = visitor.get(target)
+        self.assertEqual(visitor.get(target).status_code, 200)
+        self.assertNotIn("X-Error-ID", response)
         self.assertEqual(response["Referrer-Policy"], "no-referrer")
         self.assertIn("no-store", response["Cache-Control"])
         self.assertTrue(target.encode() not in response.content, "A választest tartalmazza a meghívó útját.")
@@ -139,7 +144,7 @@ class InvitationTest(TestCase):
         for candidate in (target, target[:-1] + "z/", unknown, "/meghivas//"):
             for invalid in (visitor.get(candidate), csrf_post(visitor, candidate, PASSWORDS)):
                 self.assertContains(invalid, "A meghívó nem érvényes", status_code=400)
-                self.assertEqual(invalid.content, expected.content)
+                self.assertEqual(without_error_id(invalid), without_error_id(expected))
                 self.assertEqual(invalid["Referrer-Policy"], "no-referrer")
                 self.assertIn("no-store", invalid["Cache-Control"])
                 self.assertNotContains(invalid, EMAIL, status_code=400)
@@ -179,7 +184,7 @@ class InvitationTest(TestCase):
             with patch("gazda.invitations.timezone.now", return_value=boundary):
                 error = visitor.get(target)
                 self.assertContains(error, "A meghívó nem érvényes", status_code=400)
-                self.assertEqual(csrf_post(visitor, target, PASSWORDS).content, error.content)
+                self.assertEqual(without_error_id(csrf_post(visitor, target, PASSWORDS)), without_error_id(error))
         with patch("gazda.invitations.timezone.now", return_value=ISSUE_TIME + timedelta(hours=24)):
             new = self.issue()
             self.assertTrue(new != old, "Az új meghívó azonosítója nem változott.")

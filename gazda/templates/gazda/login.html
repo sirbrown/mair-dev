@@ -6,7 +6,7 @@
     <aside class="welcome">
       <p class="eyebrow">MAIR / Gazdálkodói nyilvántartás</p>
       <p class="welcome-title">Gazdálkodói adatok egy helyen.</p>
-      <p>Belépés után létrehozhatja, majd megtekintheti a saját gazdálkodói profilját.</p>
+      <p>Belépés után létrehozhatja, megtekintheti és szerkesztheti a saját gazdálkodói profilját.</p>
       {% include "gazda/terrain.html" %}
     </aside>
     <section class="card">
@@ -15,6 +15,7 @@
       <p class="intro">A folytatáshoz adja meg e-mail-címét és jelszavát.</p>
       {% if registration_requested %}
       <p class="notice success" role="status">Ha a címre indítható regisztráció, a jelszóbeállító linket levélben küldtük el.</p>
+      {% if request.show_error_id %}{% include "gazda/error_id.html" %}{% endif %}
       {% endif %}
       {% include "gazda/form_errors.html" %}
       <form method="post" action="{% url 'login' %}">

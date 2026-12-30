@@ -18,22 +18,26 @@
         </svg>
         <span>MAIR<small>Gazdálkodói fiók</small></span>
       </a>
-      {% if request.user.is_authenticated %}
       <nav aria-label="Fő navigáció">
-        <a href="{% url 'profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}>Gazdálkodói profil</a>
+        <a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Főoldal</a>
+        {% if not hide_auth_nav and request.user.is_authenticated %}
+        <div class="nav-group" role="group" aria-labelledby="account-links-label">
+          <span id="account-links-label">Felhasználói fiók</span>
+          <a href="{% url 'profile' %}"{% if request.resolver_match.url_name == 'profile' %} aria-current="page"{% endif %}>Gazdálkodói profil</a>
+          <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="logout">Kijelentkezés</button>
+          </form>
+        </div>
         {% if request.user.role == 'admin' %}
-        <div class="admin-links" role="group" aria-labelledby="admin-links-label">
+        <div class="nav-group" role="group" aria-labelledby="admin-links-label">
           <span id="admin-links-label">Adminisztráció</span>
-          <a href="{% url 'new_user' %}"{% if request.resolver_match.url_name == 'new_user' %} aria-current="page"{% endif %}>Felhasználókezelés</a>
+          <a href="{% url 'accounts' %}"{% if request.resolver_match.url_name == 'accounts' %} aria-current="page"{% elif request.resolver_match.url_name == 'new_user' or request.resolver_match.url_name == 'account_delete' or request.resolver_match.url_name == 'account_role' or request.resolver_match.url_name == 'account_password' or request.resolver_match.url_name == 'account_disable' or request.resolver_match.url_name == 'account_reactivate' %} aria-current="location"{% endif %}>Felhasználókezelés</a>
           <a href="{% url 'configuration' %}"{% if request.resolver_match.url_name == 'configuration' %} aria-current="page"{% endif %}>Konfiguráció</a>
         </div>
         {% endif %}
-        <form action="{% url 'logout' %}" method="post">
-          {% csrf_token %}
-          <button type="submit" class="logout">Kijelentkezés</button>
-        </form>
+        {% endif %}
       </nav>
-      {% endif %}
     </div>
   </header>
   <main id="tartalom" tabindex="-1" class="{% block layout %}narrow{% endblock %}">

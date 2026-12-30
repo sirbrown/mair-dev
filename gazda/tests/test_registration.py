@@ -103,7 +103,10 @@ class RegistrationTest(TestCase):
             with override_settings(EMAIL_BACKEND="gazda.mail.PrivateFileBackend", EMAIL_FILE_PATH=capture):
                 with patch.object(PrivateFileBackend, "write_message", write_then_fail):
                     failed = csrf_post(guest, REGISTER, NEW)
-                self.assertContains(failed, "Próbálkozzon újra")
+                self.assertEqual(failed.status_code, 302)
+                notice = guest.get(LOGIN)
+                self.assertContains(notice, NOTICE)
+                self.assertEqual(notice["X-Error-ID"], failed["X-Error-ID"])
                 self.assertFalse(Invitation.objects.exists())
                 [failed_file] = capture.iterdir()
                 stale = self.read_capture(failed_file)[1]
@@ -236,8 +239,8 @@ class RegistrationTest(TestCase):
             people.append((visitor, account, data))
         for (visitor, account, data), (_, foreign, other) in (people, people[::-1]):
             page = visitor.get(PROFILE, {"owner_id": foreign.pk})
-            self.assertContains(page, data["family_name"])
-            self.assertNotContains(page, other["family_name"])
+            self.assertNotContains(page, data["family_name"], status_code=400)
+            self.assertNotContains(page, other["family_name"], status_code=400)
             self.assertEqual(csrf_post(visitor, PROFILE, other | {"owner_id": foreign.pk}).status_code, 400)
             self.assertEqual(FarmerProfile.objects.get(owner=account).family_name, data["family_name"])
 
@@ -269,7 +272,7 @@ class RegistrationTest(TestCase):
 
     def test_ac10_footer_uses_active_setting_once(self):
         target = self.issue()
-        for version in ("0.1.1-dev", "minta-verzio"):
+        for version in ("0.1.2-dev", "minta-verzio"):
             with override_settings(MAIR_VERSION=version):
                 for client, paths in ((self.guest, (LOGIN, REGISTER, target)), (self.admin, (PROFILE, NEW_USER, CONFIGURATION))):
                     for path in paths:

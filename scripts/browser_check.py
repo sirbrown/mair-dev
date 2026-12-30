@@ -1,6 +1,8 @@
 """Full local synthetic journey; uses two fresh SQLite databases and Chromium contexts."""
 
 import argparse
+import json
+import re
 from email import policy
 from email.parser import BytesParser
 import os
@@ -20,6 +22,9 @@ from urllib.request import build_opener, ProxyHandler, Request
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+# A futó alkalmazás egyetlen verzióforrásának olvasása (nincs Django inicializálás).
+VERSION = re.search(r'^MAIR_VERSION = "([^"]+)"', (ROOT / "mair/settings.py").read_text(), re.M)[1]
+ACCOUNTS = "/felhasznalok/"
 SETUP, LOGIN, PROFILE, USERS, LOGOUT = (
     "/regisztracio/", "/belepes/", "/profil/", "/felhasznalok/uj/", "/kilepes/"
 )
@@ -45,8 +50,21 @@ U = {
 
 S = U | {"family_name": "Minta-Önálló", "tax_id": "0024681357"}
 
+INITIAL_OPTIONALS = {
+    "site_country_code": "HU", "site_postal_code": "B-2", "site_city": "Mintatelep",
+    "site_address": "Próba út 2.", "address_card_number": "00000123",
+    "statistical_number": "00011", "farmer_registry_number": "00012",
+    "personal_number": "00013", "health_insurance_number": "00014",
+    "identity_card_number": "00015", "driving_licence_number": "00016",
+    "chamber_id": "00017", "farmer_decision_number": "00018",
+    "mvh_nebih_client_id": "00019", "felir_id": "00020",
+    "producer_card_number": "00021", "nebih_activity_id": "00022",
+}
+INITIAL_BANKS = ("00000000-00000007", "HU00abc12345679")
+
+
 def tab_to(page, target):
-    for _ in range(32):
+    for _ in range(85):
         if target.evaluate("(element) => element === document.activeElement"):
             return
         page.keyboard.press("Tab")
@@ -67,12 +85,13 @@ def headed(page, url, title):
 
 def screen(page, output=None):
     assert page.locator("html").get_attribute("lang") == "hu"
-    expect(page.locator("footer").get_by_text("0.1.1-dev", exact=True)).to_have_count(1)
+    expect(page.locator("footer").get_by_text(VERSION, exact=True)).to_have_count(1)
     assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('input:not([type=hidden])')]
         .every(field => field.labels.length && field.labels[0].textContent.trim())""")
     if output:
-        page.screenshot(path=output, full_page=True, animations="disabled")
+        mask = page.locator("input:not([type=hidden]), dd, .account-row > h2, .account-row > p, .error-id code, .profile-group li")
+        page.screenshot(path=output, full_page=True, animations="disabled", mask=[mask], mask_color="#d2d7cc")
 
 
 def keyboard_submit(page, name):
@@ -134,15 +153,17 @@ def isolation(page, base, foreign_row, other, own):
     guessed = base + PROFILE + f"{foreign_id}/"
     target = base + PROFILE
     page.goto(target + query)
-    expect(page.get_by_text(own["family_name"], exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Érvénytelen kérés")
     assert other["family_name"] not in page.content()
     assert other["tax_id"] not in page.content()
     screen(page)
+    page.goto(target)
+    expect(page.get_by_text(own["family_name"], exact=True)).to_be_visible()
     payload = own | {"csrfmiddlewaretoken": csrf(page)}
     cases = [
         (page.request.get(guessed), 404),
         (page.request.post(guessed, form=payload), 404),
-        (page.request.post(target + query, form=payload | {"city": "Átírás"}), 409),
+        (page.request.post(target + query, form=payload | {"city": "Átírás"}), 400),
         (page.request.post(target, form=payload | {"owner_id": foreign_owner}), 400),
         (page.request.post(target, form=payload | {"role": "admin"}), 400),
     ]
@@ -223,7 +244,7 @@ def redeem(context, base, mail_path, credentials, output, label, expected_count)
         replay = page.request.post(link, form={"csrfmiddlewaretoken": csrf(page)})
         tampered = page.request.get(link[:-1] + "x/")
         assert invalid.status == replay.status == tampered.status == 400
-        assert invalid.text() == replay.text() == tampered.text()
+        assert len({safe_error(result) for result in (invalid, replay, tampered)}) == 1
         assert "A meghívó nem érvényes" in invalid.text() and credentials["email"] not in invalid.text()
         login(page, base, credentials)
         expect(page.get_by_role("button", name="Profil mentése")).to_be_visible()
@@ -329,6 +350,8 @@ def exercise(browser, width, output, db_path, mail_path, base, setup_code):
 
         tab_to(admin, admin.get_by_role("link", name="Felhasználókezelés"))
         admin.keyboard.press("Enter")
+        headed(admin, base + ACCOUNTS, "Felhasználókezelés")
+        keyboard_link(admin, "Új felhasználó meghívása")
         headed(admin, base + USERS, "Új felhasználó meghívása")
         assert admin.locator('main input:not([type=hidden])').count() == 2
         fill(admin, INVITE_DATA)
@@ -365,8 +388,15 @@ def exercise(browser, width, output, db_path, mail_path, base, setup_code):
             admin_path, _ = redeem(recipient, base, mail_path, USER, output, f"{width}-meghivo", 2)
         with browser.new_context(viewport={"width": width, "height": 900}, locale="hu-HU") as recipient:
             guest_path, self_user = redeem(recipient, base, mail_path, SELF, output, f"{width}-vendeg", 2)
-            fill(self_user, S)
+            fill(self_user, S | INITIAL_OPTIONALS)
+            self_user.locator("#id_bank-0-number").fill(INITIAL_BANKS[0])
+            self_user.get_by_role("button", name="Bankszámlasor hozzáadása").click()
+            self_user.locator("#id_bank-1-number").fill(INITIAL_BANKS[1])
             keyboard_submit(self_user, "Profil mentése")
+            expect(self_user.get_by_text("Mentve", exact=True)).to_be_visible()
+            self_user.reload()
+            for value in (*INITIAL_OPTIONALS.values(), *INITIAL_BANKS):
+                expect(self_user.get_by_text(value, exact=True)).to_be_visible()
             expect(self_user.get_by_text(S["family_name"], exact=True)).to_be_visible()
             logout(self_user, base)
         tab_to(admin, admin.get_by_role("link", name="Gazdálkodói profil"))
@@ -414,11 +444,176 @@ def exercise(browser, width, output, db_path, mail_path, base, setup_code):
             expect(page.get_by_text(data["tax_id"], exact=True)).to_be_visible()
             logout(page, base)
         assert inspect_database(db_path) == rows
-        return admin_path, guest_path
+        extra = lifecycle(admin, user, guest, base, db_path, mail_path, width, output)
+        return admin_path, guest_path, *extra
     finally:
         s_ctx.close()
         u_ctx.close()
         a_ctx.close()
+
+
+def safe_error(response):
+    identifier = response.headers["x-error-id"]
+    assert re.fullmatch(r"[a-f0-9-]{36}", identifier) and response.text().count(identifier) == 1
+    return response.text().replace(identifier, "[hibaazonosító]")
+
+
+def verify_error(page, response, log, status):
+    assert response.status == status
+    identifier = response.headers["x-error-id"]
+    expect(page.locator(".error-id code")).to_have_text(identifier)
+    assert any(item["id"] == identifier for item in map(json.loads, log.read_text().splitlines()))
+
+
+def last_link(mail_path, subject, email):
+    messages = [BytesParser(policy=policy.default).parsebytes(path.read_bytes()) for path in mail_path.iterdir()]
+    [message] = [message for message in messages if str(message["Subject"]) == subject and str(message["To"]) == email]
+    [link] = [line for line in message.get_body().get_content().splitlines() if line.startswith("http")]
+    return link
+
+
+def protocol_error(base, errors):
+    # A HTTP-kiszolgáló által, az alkalmazás előtt elutasított kérés.
+    marker = "mair-szintetikus-protokollproba"
+    url = urlsplit(base)
+    with socket.create_connection((url.hostname, url.port), timeout=5) as conn:
+        conn.sendall(f"GET /{marker} HTTP/1.1 EXTRA\r\n\r\n".encode())
+        data = conn.makefile("rb").read()
+    assert marker.encode() not in data
+    identifier = re.search(rb"(?im)^X-Error-ID: ([0-9a-f-]{36})", data)[1].decode()
+    assert any(item["id"] == identifier and item["ok"] == "http_protokoll"
+               for item in map(json.loads, errors.read_text().splitlines()))
+
+
+def lifecycle(admin, user, guest, base, db, mail_path, width, output):
+    """Új fiókéletciklus és profil, a korábbi utak végigjárása után."""
+    paths = []
+    errors = mail_path.parent / "errors.jsonl"
+    try:
+        protocol_error(base, errors)
+        # A formában és a 404-en ugyanaz az ID jelenik meg, mint a helyi naplóban.
+        response = guest.goto(base + "/nem-letezik/")
+        verify_error(guest, response, errors, 404)
+        screen(guest)
+        assert not guest.locator("nav").get_by_text("Adminisztráció").count()
+        login(admin, base, ADMIN)
+        login(user, base, USER)
+        user.get_by_role("link", name="Szerkesztés").click()
+        expect(user.get_by_label("Vezetéknév")).to_have_value(U["family_name"])
+        user.get_by_label("Felír azonosító").fill("000471")
+        user.get_by_label("Telephely országkódja").fill("HU")
+        user.get_by_label("Vezetéknév").fill("Nem mentett")
+        keyboard_link(user, "Mégse")
+        expect(user.get_by_text(U["family_name"], exact=True)).to_be_visible()
+        user.get_by_role("link", name="Szerkesztés").click()
+        user.get_by_label("Felír azonosító").fill("000471")
+        user.get_by_label("Telephely országkódja").fill("HU")
+        user.locator("#id_bank-0-number").fill("00000000-00000001")
+        add = user.get_by_role("button", name="Bankszámlasor hozzáadása")
+        tab_to(user, add)
+        user.keyboard.press("Enter")
+        expect(user.locator("#id_bank-1-number")).to_be_focused()
+        user.locator("#id_bank-1-number").fill("INVALID")
+        with user.expect_response(lambda result: result.request.method == "POST" and result.url.endswith(PROFILE)) as failed:
+            keyboard_submit(user, "Profil mentése")
+        verify_error(user, failed.value, errors, 200)
+        expect(user.locator("#id_bank-1-number_error")).to_be_visible()
+        expect(user.locator("#id_bank-0-number")).to_have_value("00000000-00000001")
+        user.locator("#id_bank-1-number").fill("HU00abc12345678")
+        keyboard_submit(user, "Profil mentése")
+        expect(user.get_by_text("HU00abc12345678", exact=True)).to_be_visible()
+        screen(user, output / f"{width}-mair004-sajat-profil.png")
+        user.get_by_role("link", name="Szerkesztés").click()
+        user.get_by_label("Felír azonosító").fill("")
+        user.locator("#id_bank-0-number").fill("12345678-00000001-87654321")
+        user.locator("#id_bank-1-DELETE").check()
+        keyboard_submit(user, "Profil mentése")
+        expect(user.get_by_text("12345678-00000001-87654321", exact=True)).to_be_visible()
+        expect(user.get_by_text("000471", exact=True)).to_have_count(0)
+        expect(user.get_by_text("HU00abc12345678", exact=True)).to_have_count(0)
+        assert user.request.get(base + ACCOUNTS).status == 403
+        keyboard_link(admin, "Felhasználókezelés")
+        expect(admin.locator('a[aria-current="page"]')).to_have_text("Felhasználókezelés")
+        assert admin.get_by_role("group", name="Felhasználói fiók").count() == 1
+        admin.get_by_label("Fiókállapot").select_option("inaktiv")
+        keyboard_submit(admin, "Szűrés")
+        expect(admin.get_by_text("Nincs a szűrésnek megfelelő fiók.")).to_be_visible()
+        admin.get_by_label("Fiókállapot").select_option("mind")
+        keyboard_submit(admin, "Szűrés")
+        screen(admin, output / f"{width}-mair004-fioklista.png")
+        row = admin.get_by_role("article", name=USER["email"])
+        row.get_by_label("Új szerep").select_option("admin")
+        row.get_by_role("button", name="Szerep mentése").click()
+        assert user.request.get(base + ACCOUNTS).status == 200
+        row.get_by_label("Új szerep").select_option("user")
+        row.get_by_role("button", name="Szerep mentése").click()
+        assert user.request.get(base + ACCOUNTS).status == 403
+        session = next(item["value"] for item in user.context.cookies() if item["name"] == "sessionid")
+        row.get_by_role("button", name="Inaktiválás").click()
+        expect(row.get_by_text("Inaktív", exact=False).first).to_be_visible()
+        assert user.request.get(base + PROFILE, max_redirects=0).headers["location"] == LOGIN
+        row.get_by_role("button", name="Reaktiválás indítása").click()
+        link = last_link(mail_path, "MAIR – fiókreaktiválás", USER["email"])
+        paths.append(urlsplit(link).path)
+        with sqlite3.connect(db) as connection:
+            [before] = connection.execute("SELECT id,name,role,is_active FROM gazda_account WHERE email=?", (USER["email"],))
+        user.goto(link)
+        with sqlite3.connect(db) as connection:
+            assert connection.execute("SELECT is_active FROM gazda_account WHERE id=?", (before[0],)).fetchone() == (0,)
+        fill(user, {"password": USER["password"], "confirm_password": USER["password"]})
+        keyboard_submit(user, "Jelszó beállítása")
+        headed(user, base + PROFILE, "Gazdálkodói profil")
+        expect(user.get_by_text(U["family_name"], exact=True)).to_be_visible()
+        with sqlite3.connect(db) as connection:
+            assert connection.execute("SELECT id,name,role,is_active FROM gazda_account WHERE id=?", (before[0],)).fetchone() == (*before[:3], 1)
+        assert guest.request.get(base + PROFILE, headers={"Cookie": f"sessionid={session}"},
+                                 max_redirects=0).headers["location"] == LOGIN
+        admin.reload()
+        row.get_by_role("button", name="Jelszó-visszaállítás").click()
+        reset = last_link(mail_path, "MAIR – jelszó-visszaállítás", USER["email"])
+        paths.append(urlsplit(reset).path)
+        logout(user, base)
+        login(user, base, USER)
+        logout(user, base)
+        user.goto(reset)
+        updated = USER | {"password": "SyntheticReset4"}
+        fill(user, {"password": updated["password"], "confirm_password": updated["password"]})
+        keyboard_submit(user, "Jelszó beállítása")
+        headed(user, base + LOGIN, "Belépés")
+        login(user, base, updated)
+        # A másik meglévő fiók a nyilvános regisztrációból tér vissza.
+        self_row = admin.get_by_role("article", name=SELF["email"])
+        self_row.get_by_role("button", name="Inaktiválás").click()
+        guest.goto(base + REGISTER)
+        fill(guest, {"name": "Ezt nem mentjük", "email": SELF["email"]})
+        keyboard_submit(guest, "Regisztráció indítása")
+        headed(guest, base + LOGIN, "Belépés")
+        guest_link = last_link(mail_path, "MAIR – fiókreaktiválás", SELF["email"])
+        paths.append(urlsplit(guest_link).path)
+        guest.goto(guest_link)
+        with sqlite3.connect(db) as connection:
+            assert connection.execute("SELECT is_active FROM gazda_account WHERE email=?", (SELF["email"],)).fetchone() == (0,)
+        fill(guest, {"password": SELF["password"], "confirm_password": SELF["password"]})
+        keyboard_submit(guest, "Jelszó beállítása")
+        headed(guest, base + PROFILE, "Gazdálkodói profil")
+        expect(guest.get_by_text(S["family_name"], exact=True)).to_be_visible()
+        row.get_by_role("link", name="Végleges törlés").click()
+        expect(admin.get_by_role("heading", level=1)).to_have_text("Fiók végleges törlése")
+        screen(admin, output / f"{width}-mair004-torles.png")
+        keyboard_link(admin, "Mégse")
+        expect(row).to_be_visible()
+        row.get_by_role("link", name="Végleges törlés").click()
+        admin.get_by_label("A törlendő fiók pontos e-mail-címe").fill(USER["email"])
+        keyboard_submit(admin, "Véglegesen törlöm")
+        expect(row).to_have_count(0)
+        assert user.request.get(base + PROFILE, max_redirects=0).headers["location"] == LOGIN
+        with sqlite3.connect(db) as connection:
+            assert connection.execute("SELECT COUNT(*) FROM gazda_farmerprofile").fetchone() == (2,)
+            assert connection.execute("SELECT number FROM gazda_bankaccount ORDER BY position").fetchall() == [(number,) for number in INITIAL_BANKS]
+        return paths
+    except Exception as exc:
+        line = traceback.extract_tb(exc.__traceback__)[0].lineno
+        raise RuntimeError(f"MAIR-004 böngészőpróba: sikertelen ellenőrzés a(z) {line}. sorban.") from None
 
 
 def main():
@@ -447,12 +642,13 @@ def main():
                     "MAIR_SETUP_CODE": secrets.token_urlsafe(24),
                     "MAIR_DB_PATH": str(db_path),
                     "MAIR_MAIL_PATH": str(mail_path),
+                    "MAIR_LOG_PATH": str(Path(tmp) / "errors.jsonl"),
                     "PYTHONUNBUFFERED": "1",
                 }
                 subprocess.run([sys.executable, "manage.py", "migrate", "--noinput", "--verbosity", "0"],
                                cwd=ROOT, env=env, check=True)
                 base = f"http://127.0.0.1:{port}"
-                with (args.output / f"{width}-server.log").open("w+") as log:
+                with (Path(tmp) / "server.log").open("w+") as log:
                     server = start(env, port, log)
                     try:
                         private_paths = exercise(
@@ -477,14 +673,16 @@ def main():
                         stop(server)
                     log.seek(0)
                     contents = log.read()
+                    errors = Path(env["MAIR_LOG_PATH"]).read_text()
                     assert "Starting development server" in contents
-                    assert all(path not in contents for path in private_paths), "Nyers meghívóút a szervernaplóban."
+                    assert all(path not in contents and path not in errors for path in private_paths), "Nyers meghívóút a szervernaplóban."
                     for value in (env["MAIR_SETUP_CODE"], env["MAIR_SECRET_KEY"], A["tax_id"], U["tax_id"],
-                                  ADMIN["password"], USER["password"], SELF["password"], S["tax_id"], "?id=", "WrongSyntheticCode"):
-                        assert value not in contents
+                                  ADMIN["password"], USER["password"], SELF["password"], S["tax_id"], "?id=", "WrongSyntheticCode",
+                                  "mair-szintetikus-protokollproba", "SyntheticReset4", *INITIAL_BANKS):
+                        assert value not in contents and value not in errors
                 print(f"{width}px SIKER — telepítés, vendégűrlap, Admin-meghívás, helyi levél, két azonnali belépés, "
                       "újrabelépés, profilszeparáció, SQLite/jelszókivonat, konfiguráció újraindítás után, "
-                      "napló, billentyűzet és tördelés", flush=True)
+                      "napló, billentyűzet, tördelés, fiókéletciklus, profilszerkesztés és új hibajelzések", flush=True)
         browser.close()
 
 

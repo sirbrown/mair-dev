@@ -8,7 +8,7 @@ SECRET_KEY = os.environ.get("MAIR_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured("A MAIR_SECRET_KEY környezeti változó megadása kötelező.")
 MAIR_SETUP_CODE = os.environ.get("MAIR_SETUP_CODE", "")
-MAIR_VERSION = "0.1.1-dev"
+MAIR_VERSION = "0.1.2-dev"
 DEBUG = False
 ALLOWED_HOSTS = ["127.0.0.1"]
 ROOT_URLCONF = "mair.urls"
@@ -17,10 +17,11 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
-    "django.contrib.staticfiles",
     "gazda",
+    "django.contrib.staticfiles",
 ]
 MIDDLEWARE = [
+    "gazda.error_tracking.tracking_middleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -54,14 +55,15 @@ SECURE_REFERRER_POLICY = "same-origin"
 EMAIL_BACKEND = "gazda.mail.PrivateFileBackend"
 EMAIL_FILE_PATH = os.environ.get("MAIR_MAIL_PATH") or BASE_DIR / ".mair-mail"
 DEFAULT_FROM_EMAIL = "mair@localhost"
-# Suppress built-in access/exception logs containing unredacted paths.
-# The account gate records only a masked path for invitation requests.
+MAIR_LOG_PATH = os.environ.get("MAIR_LOG_PATH") or (
+    Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "mair" / "errors.jsonl"
+)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"discard": {"class": "logging.NullHandler"}},
+    "handlers": {"safe_mair": {"class": "gazda.error_tracking.SafeDjangoHandler"}},
     "loggers": {
-        name: {"handlers": ["discard"], "propagate": False}
+        name: {"handlers": ["safe_mair"], "propagate": False, "level": "WARNING"}
         for name in ("django.server", "django.request", "django.security")
     },
 }

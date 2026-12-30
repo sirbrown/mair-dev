@@ -1,6 +1,10 @@
+from copy import deepcopy
 import re
 
 from django import forms
+from django.core.validators import RegexValidator
+
+from .profile_fields import OPTIONAL_FIELDS
 
 
 def text(label, *, limit, autocomplete=None, hint=None, numeric=False, pattern=None):
@@ -116,4 +120,57 @@ class ProfileForm(forms.Form):
             ("Adószám", [self["taxpayer_id"], self["vat_code"], self["county_code"]]),
             ("Lakcím", [self["country_code"], self["postal_code"], self["city"], self["address"]]),
             ("Adóazonosító", [self["tax_id"]]),
+            ("Telephely (opcionális)", [self[name] for name in OPTIONAL_FIELDS if name.startswith("site_")]),
+            ("Egyéb azonosítók (opcionális)", [self[name] for name in OPTIONAL_FIELDS if not name.startswith("site_")]),
         ]
+
+
+class AccountActionForm(forms.Form):
+    version = StrictIntegerField(min_value=1, max_value=9223372036854775807, widget=forms.HiddenInput)
+
+
+class RoleForm(AccountActionForm):
+    role = forms.ChoiceField(label="Új szerep", choices=[("admin", "Admin"), ("user", "User")])
+
+
+class DeleteAccountForm(forms.Form):
+    confirmation = forms.CharField(widget=forms.HiddenInput)
+    email = forms.CharField(label="A törlendő fiók pontos e-mail-címe", max_length=254, strip=False, widget=forms.EmailInput)
+
+
+XML_TEXT = r"\A[\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]+\Z"
+NAV_NONBLANK = r"\A[^\r\n]*[^ \t\r\n][^\r\n]*\Z"
+for field_name, (label, length) in OPTIONAL_FIELDS.items():
+    base_name = field_name.removeprefix("site_")
+    if field_name.startswith("site_"):
+        field = deepcopy(ProfileForm.base_fields[base_name])
+        field.label = label
+        field.required = False
+        if base_name in {"city", "address"}:
+            field.strip = False
+            field.validators.append(RegexValidator(NAV_NONBLANK, "Adjon meg nem üres szöveget."))
+        field.validators.append(RegexValidator(XML_TEXT, "Csak érvényes szövegkarakter adható meg."))
+    else:
+        field = forms.RegexField(
+            label=label, max_length=length, required=False, strip=False,
+            regex=XML_TEXT if field_name == "address_card_number" else NAV_NONBLANK,
+            error_messages={"invalid": "Adjon meg érvényes, nem üres azonosítót."},
+            validators=[RegexValidator(XML_TEXT, "Csak érvényes szövegkarakter adható meg.")],
+        )
+    ProfileForm.base_fields[field_name] = field
+
+
+class ProfileEditForm(ProfileForm):
+    mode = forms.ChoiceField(choices=[("edit", "Szerkesztés")], widget=forms.HiddenInput)
+    version = StrictIntegerField(min_value=1, max_value=9223372036854775807, widget=forms.HiddenInput)
+
+
+class BankRowForm(forms.Form):
+    number = forms.RegexField(
+        label="Bankszámlaszám", max_length=34, required=False, strip=False,
+        regex=r"\A(?:[0-9]{8}-[0-9]{8}(?:-[0-9]{8})?|[A-Z]{2}[0-9]{2}[0-9A-Za-z]{11,30})\Z",
+        error_messages={"invalid": "Adjon meg 8-8 vagy 8-8-8 számjegyet kötőjelekkel, vagy nemzetközi számlaszámot."},
+    )
+
+
+BankFormSet = forms.formset_factory(BankRowForm, extra=1, can_delete=True)

@@ -2,7 +2,10 @@ import uuid
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
+from django.utils.crypto import salted_hmac
 from django.db.models.functions import Lower
+
+from .profile_fields import OPTIONAL_FIELDS
 
 
 class AccountManager(BaseUserManager):
@@ -27,10 +30,20 @@ class Account(AbstractBaseUser):
     name = models.CharField(max_length=150)
     role = models.CharField(max_length=5, choices=Role.choices)
     is_active = models.BooleanField(default=True)
+    version = models.PositiveBigIntegerField(default=1)
+    session_version = models.PositiveBigIntegerField(default=1)
     is_superuser = False
     is_staff = False
     USERNAME_FIELD = "email"
     objects = AccountManager()
+
+    def _get_session_auth_hash(self, secret=None):
+        if self.session_version == 1:
+            return super()._get_session_auth_hash(secret=secret)
+        return salted_hmac(
+            "gazda.Account.session", f"{self.password}:{self.session_version}",
+            secret=secret, algorithm="sha256",
+        ).hexdigest()
 
     class Meta:
         constraints = [
@@ -62,6 +75,23 @@ class FarmerProfile(models.Model):
     city = models.CharField(max_length=255)
     address = models.CharField(max_length=255)
     tax_id = models.CharField(max_length=10)
+    version = models.PositiveBigIntegerField(default=1)
+
+
+for field_name, (_, length) in OPTIONAL_FIELDS.items():
+    FarmerProfile.add_to_class(field_name, models.CharField(max_length=length, blank=True, default=""))
+
+
+class BankAccount(models.Model):
+    profile = models.ForeignKey(FarmerProfile, on_delete=models.CASCADE, related_name="bank_accounts")
+    position = models.PositiveIntegerField()
+    number = models.CharField(max_length=34)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "position"], name="bank_profile_position"),
+        ]
 
 
 def setup_finished():
@@ -87,3 +117,11 @@ class Invitation(models.Model):
     name = models.CharField(max_length=150)
     issued_at = models.DateTimeField()
     invite_hours = models.PositiveIntegerField()
+    class Purpose(models.TextChoices):
+        NEW = "new", "Új fiók"
+        RESET = "reset", "Jelszó-visszaállítás"
+        REACTIVATE = "reactivate", "Reaktiválás"
+
+    purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.NEW)
+    account = models.ForeignKey(Account, null=True, on_delete=models.CASCADE)
+    account_version = models.PositiveBigIntegerField(null=True)

@@ -1,10 +1,10 @@
 {% extends "gazda/base.html" %}
-{% block title %}Első jelszó beállítása{% endblock %}
+{% block title %}{% if purpose == "reset" %}Jelszó-visszaállítás{% elif purpose == "reactivate" %}Fiók újraaktiválása{% else %}Első jelszó beállítása{% endif %}{% endblock %}
 {% block content %}
   <section class="card">
     <p class="eyebrow">Felhasználói fiók</p>
-    <h1>Első jelszó beállítása</h1>
-    <p class="intro">Válasszon jelszót a belépéshez. Mentés után automatikusan belép a saját fiókjába.</p>
+    <h1>{% if purpose == "reset" %}Jelszó-visszaállítás{% elif purpose == "reactivate" %}Fiók újraaktiválása{% else %}Első jelszó beállítása{% endif %}</h1>
+    <p class="intro">Válasszon jelszót a belépéshez. {% if purpose == "reset" %}Mentés után az új jelszóval jelentkezhet be.{% else %}Mentés után automatikusan belép a saját fiókjába.{% endif %}</p>
     {% include "gazda/form_errors.html" %}
     <form method="post">
       {% csrf_token %}

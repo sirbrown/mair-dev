@@ -207,15 +207,26 @@ footer span:first-child { font-weight: 800; letter-spacing: .08em; }
   main form > button { width: 100%; }
 }
 
-.admin-links {
+.nav-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .15rem .3rem;
 }
-.admin-links > span {
+.nav-group > span {
   padding: .3rem .7rem;
   color: var(--muted);
   font-size: .83rem;
   font-weight: 750;
 }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.actions > p, .actions > form, .account-row > p { margin: 0; }
+.account-list { display: grid; gap: 1rem; margin-top: 1rem; }
+.account-row { border-top: 1px solid var(--line); padding-top: 1rem; min-width: 0; }
+.account-row h2, .error-id { overflow-wrap: anywhere; }
+.account-row .actions { margin-top: .55rem; }
+select { font: inherit; max-width: 100%; padding: .35rem; }
+.bank-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.bank-row .field { min-width: 0; }
+.bank-row input[type=checkbox] { width: auto; min-height: auto; }

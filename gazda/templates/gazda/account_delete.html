@@ -1,0 +1,21 @@
+{% extends "gazda/base.html" %}
+{% block title %}Fiók végleges törlése{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow"><a href="{% url 'accounts' %}">Felhasználókezelés</a></p>
+  <h1>Fiók végleges törlése</h1>
+  <dl><dt>E-mail-cím</dt><dd>{{ target.email }}</dd>
+    <dt>Gazdálkodói profil</dt><dd>{% if profile %}{{ profile.family_name }} {{ profile.given_name }}{% else %}Nincs rögzítve{% endif %}</dd></dl>
+  <p>A fiók, a gazdálkodói profil, a bankszámlaszámok, a függő linkek és minden kapcsolt adat véglegesen elvesznek. Ez nem vonható vissza.</p>
+  {% include "gazda/form_errors.html" %}
+  <form method="post" action="{% url 'account_delete' target.pk %}">
+    {% csrf_token %}
+    {{ form.confirmation }}{{ form.confirmation.errors }}
+    {% include "gazda/field.html" with field=form.email %}
+    <div class="actions">
+      <a href="{% url 'accounts' %}">Mégse</a>
+      <button type="submit">Véglegesen törlöm</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

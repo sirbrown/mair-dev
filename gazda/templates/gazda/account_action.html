@@ -1,0 +1,15 @@
+{% extends "gazda/base.html" %}
+{% block title %}Fiókművelet javítása{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Fiókművelet javítása</h1>
+  {% include "gazda/form_errors.html" %}
+  <form method="post" action="{% url action target_pk %}">
+    {% csrf_token %}
+    {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+    {% for field in form.visible_fields %}{% include "gazda/field.html" %}{% endfor %}
+    {% if form.visible_fields %}<button type="submit">Mentés</button>{% endif %}
+    <a href="{% url 'accounts' %}">Vissza a felhasználókhoz</a>
+  </form>
+</section>
+{% endblock %}

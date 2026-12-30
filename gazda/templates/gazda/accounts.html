@@ -1,0 +1,64 @@
+{% extends "gazda/base.html" %}
+{% block title %}Felhasználókezelés{% endblock %}
+{% block layout %}profile-main{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">Adminisztráció</p>
+  <h1>Felhasználókezelés</h1>
+  {% if notice %}<p class="notice success" role="status">A fiókművelet sikerült.</p>{% endif %}
+  <p><a class="button" href="{% url 'new_user' %}">Új felhasználó meghívása</a></p>
+  <form method="get" action="{% url 'accounts' %}" class="actions">
+    <label for="account-state">Fiókállapot</label>
+    <select name="allapot" id="account-state">
+      <option value="mind"{% if state == 'mind' %} selected{% endif %}>Mind</option>
+      <option value="aktiv"{% if state == 'aktiv' %} selected{% endif %}>Aktív</option>
+      <option value="inaktiv"{% if state == 'inaktiv' %} selected{% endif %}>Inaktív</option>
+    </select>
+    <button type="submit">Szűrés</button>
+  </form>
+  <div class="account-list">
+    {% for row in rows %}
+    <article class="account-row" aria-labelledby="account-title-{{ row.pk }}">
+      <h2 id="account-title-{{ row.pk }}">{{ row.email }}</h2>
+      <p>{{ row.name }} · {{ row.get_role_display }} · {% if row.is_active %}Aktív{% else %}Inaktív{% endif %}</p>
+      <div class="actions">
+        {% if row.is_self %}<p>Saját szerepét nem módosíthatja.</p>
+        {% elif not row.is_last_admin %}
+          <form method="post" action="{% url 'account_role' row.pk %}" class="actions">
+            {% csrf_token %}{{ row.role_form.version }}
+            {{ row.role_form.role.label_tag }} {{ row.role_form.role }}
+            <button type="submit">Szerep mentése</button>
+          </form>
+        {% endif %}
+        {% if row.is_active %}
+          {% if row.pending %}<p>Már van érvényes jelszó-visszaállító link.</p>
+          {% else %}
+            {% url 'account_password' row.pk as action_url %}
+            {% include "gazda/account_button.html" with label="Jelszó-visszaállítás" %}
+          {% endif %}
+          <p>Reaktiválás csak inaktív fióknál indítható.</p>
+          {% if not row.is_last_admin %}
+            {% url 'account_disable' row.pk as action_url %}
+            {% include "gazda/account_button.html" with label="Inaktiválás" %}
+          {% endif %}
+        {% else %}
+          <p>Jelszó-visszaállítás és inaktiválás csak aktív fióknál érhető el.</p>
+          {% if row.pending %}<p>Már van érvényes reaktiválási link.</p>
+          {% else %}
+            {% url 'account_reactivate' row.pk as action_url %}
+            {% include "gazda/account_button.html" with label="Reaktiválás indítása" %}
+          {% endif %}
+        {% endif %}
+        {% if row.is_last_admin %}
+          <p>Az utolsó aktív Admin szerepe nem csökkenthető, fiókja nem inaktiválható és nem törölhető.</p>
+        {% else %}
+          <a href="{% url 'account_delete' row.pk %}">Végleges törlés</a>
+        {% endif %}
+      </div>
+    </article>
+    {% empty %}
+    <p>Nincs a szűrésnek megfelelő fiók.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

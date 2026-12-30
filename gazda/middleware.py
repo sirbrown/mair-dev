@@ -1,41 +1,48 @@
-import logging
-
 from django.http import HttpResponseNotAllowed
 from django.middleware.csrf import CsrfViewMiddleware
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve
 from django.utils.cache import add_never_cache_headers
 
-from .models import setup_finished
-from .views import not_found, redeem_invitation, register_user
+from .models import Account, setup_finished
+from .views import forbidden, not_found, redeem_invitation, register_user
 
 
-logger = logging.getLogger("gazda.access")
+ACCOUNT_METHODS = {
+    "accounts": ("GET",),
+    "new_user": ("GET", "POST"),
+    "configuration": ("GET", "POST"),
+    "account_delete": ("GET", "POST"),
+    **{name: ("POST",) for name in ("account_role", "account_password", "account_disable", "account_reactivate")},
+}
+ADMIN_PAGES = ACCOUNT_METHODS.keys()
 
 
 def local_account_gate(get_response):
     def middleware(request):
-        request.get_host()  # Apply ALLOWED_HOSTS even on plain GET requests.
         try:
             match = resolve(request.path_info)
         except Resolver404:
             match = None
+        request.resolver_match = match
+        request.get_host()  # Apply ALLOWED_HOSTS even on plain GET requests.
         page = match.url_name if match else None
         finished = setup_finished()
         if not finished and page != "setup":
             response = redirect("setup")
         elif page == "setup" and finished:
             response = not_found(request)
-        elif page in {"profile", "new_user", "configuration", "logout"} and not request.user.is_authenticated:
+        elif page in {"profile", "logout"} | ADMIN_PAGES and not request.user.is_authenticated:
             response = redirect("login")
+        elif page in ADMIN_PAGES and request.user.role != Account.Role.ADMIN:
+            response = forbidden(request)
+        elif page in ACCOUNT_METHODS and request.method not in ACCOUNT_METHODS[page]:
+            response = HttpResponseNotAllowed(ACCOUNT_METHODS[page])
         elif match and match.func in (register_user, redeem_invitation) and request.method not in ("GET", "POST"):
             # A nem támogatott metódusokra a CSRF-ellenőrzés előtt adunk 405-öt.
             response = HttpResponseNotAllowed(("GET", "POST"))
         else:
             response = get_response(request)
-        if request.path_info.startswith("/meghivas/"):
-            response["Referrer-Policy"] = "no-referrer"
-            logger.info("Meghíváskérés: /meghivas/[kitakarva]/ (%s)", response.status_code)
         add_never_cache_headers(response)
         return response
 
