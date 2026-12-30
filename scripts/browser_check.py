@@ -525,10 +525,14 @@ def lifecycle(admin, user, guest, base, db, mail_path, width, output):
         screen(user, output / f"{width}-mair004-sajat-profil.png")
         user.get_by_role("link", name="Szerkesztés").click()
         user.get_by_label("Felír azonosító").fill("")
-        user.locator("#id_bank-0-number").fill("12345678-00000001-87654321")
+        hosszú_számlaszám = "HU12" + 30 * "W"
+        user.locator("#id_bank-0-number").fill(hosszú_számlaszám)
         user.locator("#id_bank-1-DELETE").check()
         keyboard_submit(user, "Profil mentése")
-        expect(user.get_by_text("12345678-00000001-87654321", exact=True)).to_be_visible()
+        number = user.locator(".bank-numbers").get_by_text(hosszú_számlaszám, exact=True)
+        expect(number).to_be_visible()
+        assert number.evaluate("""element => element.scrollWidth <= element.clientWidth""")
+        screen(user, output / f"{width}-mair004-hosszu-szamlaszam.png")
         expect(user.get_by_text("000471", exact=True)).to_have_count(0)
         expect(user.get_by_text("HU00abc12345678", exact=True)).to_have_count(0)
         assert user.request.get(base + ACCOUNTS).status == 403

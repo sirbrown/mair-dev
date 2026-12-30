@@ -23,7 +23,7 @@
       {% endfor %}
       <section class="profile-group">
         <h2>Bankszámlák</h2>
-        {% if numbers %}<ol>{% for number in numbers %}<li>{{ number }}</li>{% endfor %}</ol>{% else %}<p>Nincs rögzített bankszámla.</p>{% endif %}
+        {% if numbers %}<ol class="bank-numbers">{% for number in numbers %}<li>{{ number }}</li>{% endfor %}</ol>{% else %}<p>Nincs rögzített bankszámla.</p>{% endif %}
       </section>
       <a class="button" href="{% url 'profile' %}?szerkesztes=1">Szerkesztés</a>
     {% else %}

@@ -7,7 +7,7 @@ import logging
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
-from threading import Barrier
+from threading import Barrier, Event
 from unittest.mock import patch
 from uuid import UUID
 
@@ -22,13 +22,13 @@ from django.utils import timezone
 
 from gazda import error_tracking
 from gazda.account_views import confirmation
-from gazda.forms import BankRowForm, ProfileForm
+from gazda.forms import BankRowForm, ConfigurationForm, ProfileForm
 from gazda.models import Account, BankAccount, Configuration, FarmerProfile, Invitation, SetupReservation
 from gazda.profile_fields import OPTIONAL_FIELDS
 from gazda.views import require_farmer_profile
 from mair.urls import handler400, handler403, handler404, handler500, urlpatterns as main_urls
 from .test_invitations import NEW_USER, PASSWORDS, captured_target, without_error_id
-from .test_journey import LOGIN, PROFILE, PROFILE_A, PASSWORD, csrf_post
+from .test_journey import CONFIGURATION, LOGIN, PROFILE, PROFILE_A, PASSWORD, SETUP, csrf_post
 
 LIST = "/felhasznalok/"
 REGISTER = "/belepes/regisztracio/"
@@ -316,6 +316,51 @@ class ParallelTest(TransactionTestCase):
         self.assertEqual(list(Account.objects.order_by("is_active").values_list("version", flat=True)), [2, 1])
         self.assertEqual(Account.objects.filter(is_active=True, role="admin").count(), 1)
 
+    def test_ac08_configuration_rechecks_admin_and_version_after_validation(self):
+        operator, actor = account("operator", "admin"), account("actor", "admin")
+        operator_client, actor_client = browser(operator), browser(actor)
+        original_is_valid = ConfigurationForm.is_valid
+
+        for restore_role in (True, False):
+            with self.subTest(visszaemelés=restore_role):
+                validated, resume = Event(), Event()
+
+                def pause_after_validation(form):
+                    valid = original_is_valid(form)
+                    if valid:
+                        validated.set()
+                        if not resume.wait(12):
+                            raise TimeoutError("A konfigurációs mentés nem kapott folytatási jelet.")
+                    return valid
+
+                def save_configuration():
+                    close_old_connections()
+                    try:
+                        return csrf_post(actor_client, CONFIGURATION, {"invite_hours": 13})
+                    finally:
+                        connection.close()
+
+                with patch.object(ConfigurationForm, "is_valid", pause_after_validation):
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        pending = pool.submit(save_configuration)
+                        try:
+                            self.assertTrue(validated.wait(12))
+                            self.assertRedirects(csrf_post(operator_client, action(actor, "szerep"),
+                                                           {"version": actor.version, "role": "user"}), LIST)
+                            if restore_role:
+                                self.assertRedirects(csrf_post(operator_client, action(actor, "szerep"),
+                                                               {"version": actor.version + 1, "role": "admin"}), LIST)
+                        finally:
+                            resume.set()
+                        self.assertEqual(pending.result(timeout=12).status_code, 403)
+
+                self.assertEqual(Configuration.objects.get(pk=1).invite_hours, 24)
+                actor.refresh_from_db()
+
+        self.assertEqual(actor_client.get(CONFIGURATION).status_code, 403)
+        self.assertRedirects(csrf_post(operator_client, CONFIGURATION, {"invite_hours": 13}), CONFIGURATION)
+        self.assertEqual(Configuration.objects.get(pk=1).invite_hours, 13)
+
     def test_ac05_parallel_reset_consumption(self):
         admin, target = account("a", "admin"), account("b")
         self.assertEqual(csrf_post(browser(admin), action(target, "jelszo"), {"version": 1}).status_code, 302)
@@ -340,6 +385,30 @@ class ParallelTest(TransactionTestCase):
 
 @override_settings(ROOT_URLCONF=__name__)
 class DiagnosticsTest(TestCase):
+    def test_ac01_missing_setup_code_correlates_without_exposing_code(self):
+        marker = "szintetikus-telepítőkód-jel"
+        client = Client(enforce_csrf_checks=True)
+        with TemporaryDirectory() as tmp:
+            log = Path(tmp) / "errors.jsonl"
+            with override_settings(MAIR_SETUP_CODE="", MAIR_LOG_PATH=log):
+                responses = (
+                    client.get(SETUP),
+                    csrf_post(client, SETUP, {"setup_code": marker}),
+                )
+                events = [json.loads(line) for line in log.read_text().splitlines()]
+
+        self.assertEqual(len(events), len(responses))
+        for response, event in zip(responses, events):
+            self.assertContains(response, "A telepítői kód nincs beállítva")
+            self.assertNotContains(response, marker)
+            identifier = response.headers["X-Error-ID"]
+            self.assertContains(response, f"<code>{identifier}</code>", html=True, count=1)
+            self.assertEqual(event["id"], identifier)
+            self.assertEqual(event["ok"], "hiányzó_telepítőkód")
+            self.assertNotIn(marker, json.dumps(event, ensure_ascii=False))
+        self.assertNotEqual(events[0]["id"], events[1]["id"])
+        self.assertFalse(Account.objects.exists())
+
     def test_ac01_ac02_correlate_redact_rotate_and_fallback(self):
         Configuration.objects.get_or_create()
         admin, target = account("admin", "admin"), account("target")

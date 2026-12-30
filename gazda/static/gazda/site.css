@@ -184,6 +184,7 @@ legend { padding: 0 .35rem; }
   margin: 0;
 }
 .field-address, .field-tax_id { grid-column: 1 / -1; }
+.bank-numbers li { overflow-wrap: anywhere; }
 dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 footer {
   display: flex;

@@ -81,11 +81,12 @@ def home(request):
 @require_http_methods(["GET", "POST"])
 def setup(request):
     form = SetupForm(request.POST if request.method == "POST" else None)
+    setup_available = bool(settings.MAIR_SETUP_CODE)
     if request.method == "POST":
         if unexpected_fields(request, SetupForm):
             return bad_request(request)
         valid = form.is_valid()
-        if not settings.MAIR_SETUP_CODE:
+        if not setup_available:
             form.add_error("setup_code", "A telepítői kód nincs beállítva. Kérje a helyi üzemeltető segítségét.")
         elif "setup_code" in form.cleaned_data and not constant_time_compare(
             settings.MAIR_SETUP_CODE, form.cleaned_data["setup_code"]
@@ -102,9 +103,9 @@ def setup(request):
                     return not_found(request)
                 raise
             return redirect("login")
-    return form_page(request, "gazda/setup.html", {
-        "form": form, "setup_available": bool(settings.MAIR_SETUP_CODE)
-    })
+    if not setup_available:
+        mark_error(request, "hiányzó_telepítőkód", status=200)
+    return form_page(request, "gazda/setup.html", {"form": form, "setup_available": setup_available})
 
 
 @require_http_methods(["GET", "POST"])
@@ -177,7 +178,17 @@ def configuration(request):
         if unexpected_fields(request, ConfigurationForm):
             return bad_request(request)
         if form.is_valid():
-            Configuration.objects.filter(pk=1).update(invite_hours=form.cleaned_data["invite_hours"])
+            actor = request.user
+            try:
+                with transaction.atomic():
+                    take_writer_slot()
+                    if not Account.objects.filter(
+                        pk=actor.pk, version=actor.version, role=Account.Role.ADMIN, is_active=True,
+                    ).exists():
+                        raise PermissionError
+                    Configuration.objects.filter(pk=1).update(invite_hours=form.cleaned_data["invite_hours"])
+            except PermissionError:
+                return forbidden(request)
             return redirect("configuration")
     return form_page(request, "gazda/configuration.html", {"form": form})
 
