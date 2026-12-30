@@ -76,3 +76,24 @@ használ; csak saját próbapéldányt indít. [Kitakart futási összesítő](.
   levélhibánál egységes nyugta, régi séma historikus modellel.
 - Nem történt push, merge, telepítés, külső levél vagy valódi adathasználat;
   a `local_start.sh`, a meglévő SQLite és a meglévő levéltár nem része a változásnak.
+
+## Felülvizsgálati javítások átadása – 2026-12-31
+
+A [független jelentés](MAIR-004-review-report.md) rögzített változata:
+`7da429da9d1f53ff44e24f715f1d80adf585225e`. Javító kódcommit:
+`a1221b37cd65df6c772c2526ea026eaa9c523934` (`dev/mair-round1`).
+A MAIR-004 v1.0, a termékterv és az eredeti követelményalap változatlan;
+a táblázat a felülvizsgálat nyitott megállapításaira ad új bizonyítékot.
+
+| Megállapítás | Javítás és igazolás |
+|---|---|
+| F-01 / AC-08 | A konfigurációmentés első tranzakciós művelete az írási foglalás. A mentés előtt az alkalmazás újból ellenőrzi a fiók azonosítóját, aktív Admin-szerepét és a kéréskor beolvasott fiókverziót. A kétkapcsolatos regresszióban a lefokozott, illetve a lefokozás után visszaemelt Admin függő kérése is 403-at kap, és a konfiguráció megmarad. Egy friss, jogosult mentés sikeres. |
+| F-02 / AC-12 | A mentett profil bankszámlalistája a listaelemben tördeli a hosszú értéket. Valódi mentés után a teljes, 34 karakteres szintetikus értéket mutatja a Chromium 360 és 1280 px-en; sem az elem, sem az oldal nem görgethető vízszintesen. A mobilkártyát kitakart képen is szemléztem. |
+| F-03 / AC-01, AC-02 | Hiányzó telepítőkód esetén a meglévő magyar üzenet és a 200-as válasz megmarad; az azonosító az oldal, az `X-Error-ID` fejléc és a `hiányzó_telepítőkód` okú naplóesemény között egyezik, GET és POST esetén is. A beküldött kódjel nincs a válaszban vagy a naplóban; fiók nem jön létre. |
+
+A [kitakart összesítő](../evidence/MAIR-004/ellenorzes.md#felülvizsgálati-javítások-ellenőrzése--2026-12-31)
+tartalmazza a futtatási parancsokat és eredményeket. Nincs új migráció,
+függőség, konfigurációs követelmény vagy verzióváltás. A fejlesztői ellenőrzés
+sikeres; következő lépés a független felülvizsgálat, nem telepítés vagy átvétel.
+Nem történt push, merge, telepítés vagy külső levélküldés. Csak szintetikus
+adatokat használtam; a meglévő SQLite és a `local_start.sh` változatlan.
