@@ -45,7 +45,7 @@ Az Admin szintű felhasználó számára elérhető az adminisztrációs felüle
 
 REQ-002-01. Az Admin szintű felhasználó mindenhez hozzáférhet, amihez a User és a Guest. A User szintű felhasználó mindenhez hozzáférhet, amihez a Guest.
 REQ-002-02. Az applikáció a következő adatokat tárolja a felhasználóról (felhasználói profil): név, email cím, jelszó, felhasználói szint (User vagy Admin). 
-REQ-002-03. A Vendég típusú felhasználó kizárólag a bejelentkezési oldalt tekintheti meg. 
+REQ-002-03. A Vendég típusú felhasználó kizárólag a bejelentkezési oldalt tekintheti meg. A Vendég típusú felhasználó elindíthatja a User szintű regisztrációját a bejlentkezési oldalról és be is fejezheti azt a REQ-001-07. követelménynek megfelelően. 
 REQ-002-04. A jelszó követelmény: minimum 8 karakter hosszúságú, melyből legalább egy nagybetű és legalább egy szám.
 REQ-002-05. Az utolsó aktív Admin fiókja nem törölhető, jogosultsága nem csökkenthető.
 REQ-002-06. Jelszó visszaállítás esetén egyszer használatos, lejáró jelszóbeállító linket küld  a rendszer az email címre.A jelszóbeállító link érvényességi idejét az Admin szintű user, órában, a konfigurációs felületen adhatja meg, alapesetben 24 óra. 
