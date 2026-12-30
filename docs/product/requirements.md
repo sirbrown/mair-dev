@@ -18,6 +18,7 @@ REQ-001-08. A MAIR verziószámmal rendlekezik, amely egyetlen helyen van tárol
 - a második tag a fejlesztési kör száma. Ugyanazon fő verziószám alatt minden körben egyel emelkedik, 1-ról indul.
 - a harmadik tag a build szám: egy fejlesztési körön belüli új tesztváltozatok száma. A fejlesztési körön belül új tesztváltozatonként egyel nő, 0-ról indul.
 REQ-001-09. A MAir-ban valamennyi fáj feltöltése útján történő adatbetöltésre vonakozóan alapelv, hogy fájlonként teljes siker vagy nulla adatváltozás lehetséges. A hibalista nevezze meg a munkalapot, sort, mezőt és okot. A feltöltött fájl törlése ne törölje a már importált számlákat.
+REQ-001-10. A MAIR visszakereshető alkalmazáshibanaplót vezet valamennyi várt és váratlan hibáról. amely tartalmazza a hiba technikai okát is, valamint a szerver- és biztonsági hibákat is. A váratlan hibáknál rögzíti az időpontot, a MAIR verzióját, az érintett műveletet, a hiba típusát és a kódbeli helyét. A felhasználó egy hibaazonosítót kap, amellyel visszakereshető az eset anélkül, hogy jelszót, teljes meghívólinket vagy űrlapadatokat kellene naplózni.
 
 **REQ-002**:  
 Funkció: Felhasználókezelés  
