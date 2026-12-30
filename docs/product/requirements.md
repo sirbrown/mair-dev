@@ -12,11 +12,11 @@ REQ-001-06. A főoldalon kerülnek megjelenítésre a bejelentkezett felhasznál
 - a tárolt termőterületek darabszáma és összesített területi adata (ha, m2),
 - a tárolt partnerek darabszáma.
 A bruttó összeget a forintos fejlécértékből, csak nem törölt számlákra számoljuk. Módosító és érvénytelenítő (stornó) okirat esetén a módosító, illetve érvénytelenítő számla és az eredeti adatait együtt kell figyelembe vennit, tekintettel arra, hogy a módosítás/érvénytelenítés az eredeti számlával ellenétes előjellel tartalmazza a változást.
-REQ-001-07. A felhasználói regisztrációhoz belépési azonosítóként a felhasználó email címét kell megadni, amely alapján a MAIR egyszer használatos, lejáró jelszóbeállító linket küld a megadott email címre. A jelszóbeállító link érvényességi idejét az Admin szintű user, órában, a konfigurációs felületen adhatja meg, alapesetben 24 óra. 
+REQ-001-07. A felhasználói regisztrációhoz belépési azonosítóként a felhasználó email címét kell megadni, amely alapján a MAIR egyszer használatos, lejáró jelszóbeállító linket küld a megadott email címre. A jelszóbeállító link érvényességi idejét az Admin szintű user, órában, a konfigurációs felületen adhatja meg, alapesetben 24 óra. A regisztrációs folyamat akkor fejeződik be, amikor a felhasználó a link alapján beállítja a jelszavát. A jelszó beállításával egyidejűleg a felhasználó bejelentkezik a rendszerbe.
 REQ-001-08. A MAIR verziószámmal rendlekezik, amely egyetlen helyen van tárolva, továbbá a bejelentkezési oldalon és a belső oldalakon is megjelenik a láblécben. Példák a verzióra: 0.1.0-dev az első fejlesztői verzió, 0.1.0-rc az átvételre váró verzió, v0.1.0 pedig az átvett verzió. Inkrementálási szabályok:
 - az első tag a fő verziószám, csak kivételes esetben, jelentős módosítások után emelkedik,
 - a második tag a fejlesztési kör száma. Ugyanazon fő verziószám alatt minden körben egyel emelkedik, 1-ról indul.
-- a harmadik tag a build szám: egy fejlesztési körön belüli módosítások száma. Minden, a fejlesztési körön belüli módosítás során egyel emelkedik, 0-ról indul.
+- a harmadik tag a build szám: egy fejlesztési körön belüli új tesztváltozatok száma. A fejlesztési körön belül új tesztváltozatonként egyel nő, 0-ról indul.
 REQ-001-09. A MAir-ban valamennyi fáj feltöltése útján történő adatbetöltésre vonakozóan alapelv, hogy fájlonként teljes siker vagy nulla adatváltozás lehetséges. A hibalista nevezze meg a munkalapot, sort, mezőt és okot. A feltöltött fájl törlése ne törölje a már importált számlákat.
 
 **REQ-002**:  
@@ -177,12 +177,7 @@ Az excel fájl két sheet-et tartalmaz, az egyik neve “Fejléc adatok”, a m�
 
 Magyarázat:  
 Decimális szám: fix- vagy lebegőpontos ábrázolású szám  
-“n/a”: Azokban a cellákban, ahol nincs adat, az “n/a” szöveg található. Ha az adott oszlop értékkészlete 
-
-* Igen/Nem, akkor az “n/a” “Nem”-ként tárolandó,  
-* decimális szám, akkor 0-ként,  
-* szöveg esetén üres szövegként,  
-* ország és pénznem kód esetén üres mezőként.
+“n/a”: nincs adat, a renszer ezt hiányzó értékként tárolja
 
 A tételsorokat és fejléc adatsorokat a számla sorszáma és a számla kiállítójának adószáma (törzsszáma) köti össze. Egy fejléc egy számla, mint számviteli bizonylat fő adatait tartalmazza, és egy számlához egy vagy több tételsor tartozhat.
 
