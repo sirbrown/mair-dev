@@ -1,12 +1,13 @@
 import logging
 
+from django.http import HttpResponseNotAllowed
 from django.middleware.csrf import CsrfViewMiddleware
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve
 from django.utils.cache import add_never_cache_headers
 
 from .models import setup_finished
-from .views import not_found, redeem_invitation
+from .views import not_found, redeem_invitation, register_user
 
 
 logger = logging.getLogger("gazda.access")
@@ -16,9 +17,10 @@ def local_account_gate(get_response):
     def middleware(request):
         request.get_host()  # Apply ALLOWED_HOSTS even on plain GET requests.
         try:
-            page = resolve(request.path_info).url_name
+            match = resolve(request.path_info)
         except Resolver404:
-            page = None
+            match = None
+        page = match.url_name if match else None
         finished = setup_finished()
         if not finished and page != "setup":
             response = redirect("setup")
@@ -26,6 +28,9 @@ def local_account_gate(get_response):
             response = not_found(request)
         elif page in {"profile", "new_user", "configuration", "logout"} and not request.user.is_authenticated:
             response = redirect("login")
+        elif match and match.func in (register_user, redeem_invitation) and request.method not in ("GET", "POST"):
+            # A nem támogatott metódusokra a CSRF-ellenőrzés előtt adunk 405-öt.
+            response = HttpResponseNotAllowed(("GET", "POST"))
         else:
             response = get_response(request)
         if request.path_info.startswith("/meghivas/"):

@@ -6,6 +6,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("regisztracio/", views.setup, name="setup"),
     path("belepes/", views.sign_in, name="login"),
+    path("belepes/regisztracio/", views.register_user, name="register_user"),
     path("kilepes/", views.sign_out, name="logout"),
     path("felhasznalok/uj/", views.new_user, name="new_user"),
     path("adminisztracio/konfiguracio/", views.configuration, name="configuration"),

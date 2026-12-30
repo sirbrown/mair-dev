@@ -94,7 +94,31 @@ def sign_in(request):
             login(request, account)
             return redirect("profile")
         form.add_error(None, "A megadott e-mail-cím vagy jelszó hibás.")
-    return render(request, "gazda/login.html", {"form": form})
+    return render(request, "gazda/login.html", {
+        "form": form, "registration_requested": request.session.pop("registration_requested", False),
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def register_user(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+    form = InvitationForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST":
+        if unexpected_fields(request, InvitationForm) or request.FILES:
+            return bad_request(request)
+        if form.is_valid():
+            try:
+                issue_invitation(request, **form.cleaned_data)
+            except (AddressInUse, LiveInvitationExists):
+                # Kívülről a foglalt és az új cím válasza azonos.
+                pass
+            except CaptureFailed:
+                form.add_error(None, "A helyi levélbefogás sikertelen. Próbálkozzon újra.")
+                return render(request, "gazda/register_user.html", {"form": form})
+            request.session["registration_requested"] = True
+            return redirect("login")
+    return render(request, "gazda/register_user.html", {"form": form})
 
 
 @require_POST
@@ -149,25 +173,28 @@ def new_user(request):
 def invalid_invitation(request):
     return error_page(
         request, 400, "A meghívó nem érvényes",
-        "Ezzel a meghívóval nem lehet jelszót beállítani. Kérjen új meghívót az Admintól.",
+        "Ezzel a linkkel nem lehet jelszót beállítani. Indítson új regisztrációt a belépőoldalról, vagy kérjen új meghívót az Admintól.",
     )
 
 
 @require_http_methods(["GET", "POST"])
 def redeem_invitation(request, token):
+    if request.user.is_authenticated:
+        return redirect("home")
+    if request.method == "POST" and (unexpected_fields(request, FirstPasswordForm) or request.FILES):
+        return bad_request(request)
     invitation = find_live_invitation(token)
     if invitation is None:
         return invalid_invitation(request)
     form = FirstPasswordForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
-        if unexpected_fields(request, FirstPasswordForm) or request.FILES:
-            return bad_request(request)
         if form.is_valid():
             try:
-                consume_invitation(invitation, form.cleaned_data["password"])
+                account = consume_invitation(invitation, form.cleaned_data["password"])
             except InvalidInvitation:
                 return invalid_invitation(request)
-            return redirect("login")
+            login(request, account)
+            return redirect("home")
     return render(request, "gazda/redeem_invitation.html", {"form": form})
 
 

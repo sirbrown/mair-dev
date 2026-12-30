@@ -146,7 +146,7 @@ class JourneyTest(TestCase):
                 self.assertIn(field, response.context["form"].errors)
                 self.assertEqual(Account.objects.count(), 1)
                 self.assertEqual(Invitation.objects.count(), 1)
-        self.assert_redirect(recipient.post(target, passwords), LOGIN)
+        self.assert_redirect(recipient.post(target, passwords), "/")
         user = Account.objects.get(role="user")
         self.assertTrue(user.is_active and user.check_password(PASSWORD))
         self.assertEqual(user.email, "user@example.test")

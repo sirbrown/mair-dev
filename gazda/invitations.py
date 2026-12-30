@@ -100,3 +100,4 @@ def consume_invitation(invitation, password):
         if not Account.objects.filter(email__iexact=invitation.email).exists():
             raise
         raise InvalidInvitation from None
+    return account

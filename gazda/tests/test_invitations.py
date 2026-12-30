@@ -15,7 +15,7 @@ from django.urls import reverse
 from gazda.forms import FirstPasswordForm
 from gazda.invitations import signer
 from gazda.models import Account, Configuration, FarmerProfile, Invitation
-from gazda.tests.test_journey import CONFIGURATION, LOGIN, NEW_USER, PASSWORD, PROFILE, csrf_post
+from gazda.tests.test_journey import CONFIGURATION, LOGIN, LOGOUT, NEW_USER, PASSWORD, PROFILE, csrf_post
 
 NEW = {"name": "  Minta Címzett  ", "email": " Recipient@Example.Test "}
 EMAIL = "recipient@example.test"
@@ -120,14 +120,16 @@ class InvitationTest(TestCase):
         self.assertEqual(csrf_post(visitor, target, PASSWORDS | {"role": "admin"}).status_code, 400)
         self.assertEqual(Invitation.objects.count(), 1)
         self.assertFalse(Account.objects.filter(email=EMAIL).exists())
-        self.assertRedirects(csrf_post(visitor, target, PASSWORDS), LOGIN)
-        self.assertNotIn("_auth_user_id", visitor.session)
+        self.assertRedirects(csrf_post(visitor, target, PASSWORDS), "/", fetch_redirect_response=False)
         self.assertFalse(Invitation.objects.exists())
         candidate = Account.objects.get(email=EMAIL)
         self.assertEqual((candidate.name, candidate.role, candidate.is_active), ("Minta Címzett", "user", True))
         self.assertTrue(candidate.check_password(PASSWORD))
         self.assertNotEqual(candidate.password, PASSWORD)
         self.assertFalse(FarmerProfile.objects.filter(owner=candidate).exists())
+        self.assertEqual(visitor.session["_auth_user_id"], str(candidate.pk))
+        self.assertContains(visitor.get(PROFILE), "Profil mentése")
+        self.assertRedirects(csrf_post(visitor, LOGOUT, {}), LOGIN)
         self.assertRedirects(visitor.get(PROFILE), LOGIN)
         login = Client()
         self.assertRedirects(login.post(LOGIN, {"email": EMAIL, "password": PASSWORD}), PROFILE)
@@ -160,7 +162,7 @@ class InvitationTest(TestCase):
         self.assertEqual(visitor.post(LOGIN, PASSWORDS | token, **navigation).status_code, 403)
         self.assertFalse(Account.objects.filter(email=EMAIL).exists())
         self.assertEqual(Invitation.objects.count(), 1)
-        self.assertRedirects(visitor.post(target, PASSWORDS | token, **navigation), LOGIN)
+        self.assertRedirects(visitor.post(target, PASSWORDS | token, **navigation), "/", fetch_redirect_response=False)
 
     def test_ac5_frozen_24_and_1_hour_limits_and_reissue(self):
         with patch("gazda.invitations.timezone.now", return_value=ISSUE_TIME):
@@ -244,13 +246,13 @@ class InvitationRaceTest(TransactionTestCase):
                 if recipient.get(target).status_code != 200:
                     raise AssertionError("A párhuzamos próba nem kapott érvényes űrlapot.")
                 result = csrf_post(recipient, target, PASSWORDS)
-                return (result.status_code, result.get("Location"), b"400" in result.content)
+                return (result.status_code, result.get("Location"), recipient.session.get("_auth_user_id"))
             finally:
                 close_old_connections()
 
         with patch.object(FirstPasswordForm, "is_valid", synchronize), ThreadPoolExecutor(2) as pool:
             outcomes = sorted(pool.map(submit, (1, 2)))
         self.assertEqual([outcome[0] for outcome in outcomes], [302, 400])
-        self.assertEqual(outcomes[0][1], LOGIN)
-        self.assertEqual(Account.objects.filter(email=EMAIL, role="user").count(), 1)
+        account = Account.objects.get(email=EMAIL, role="user")
+        self.assertEqual(outcomes, [(302, "/", str(account.pk)), (400, None, None)])
         self.assertFalse(Invitation.objects.exists())

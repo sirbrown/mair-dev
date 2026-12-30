@@ -2,9 +2,9 @@
 {% block title %}Első jelszó beállítása{% endblock %}
 {% block content %}
   <section class="card">
-    <p class="eyebrow">Meghívás</p>
+    <p class="eyebrow">Felhasználói fiók</p>
     <h1>Első jelszó beállítása</h1>
-    <p class="intro">Válasszon jelszót a belépéshez. A beállítás után a belépőoldalra jut.</p>
+    <p class="intro">Válasszon jelszót a belépéshez. Mentés után automatikusan belép a saját fiókjába.</p>
     {% include "gazda/form_errors.html" %}
     <form method="post">
       {% csrf_token %}

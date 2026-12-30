@@ -1,6 +1,6 @@
 # MAIR — helyi gazdálkodói fiók
 
-A MAIR első szelete az első Admin fiókot, az Admin által kiadott User-meghívást és a
+A MAIR első szelete az első Admin fiókot, az önkiszolgáló User-regisztrációt, az Admin által kiadott User-meghívást és a
 fiókonként elkülönített, mentés után csak olvasható gazdálkodói profilt kezeli. Kizárólag helyi
 HTTP fejlesztői használatra készült; nem éles telepítési útmutató.
 
@@ -23,7 +23,7 @@ python manage.py runserver 127.0.0.1:8000 --insecure
 
 A `MAIR_SECRET_KEY` legyen hosszú, véletlen és ugyanahhoz az adatbázishoz újraindításkor is
 ugyanaz; tárolja helyi jelszókezelőben. A különálló `MAIR_SETUP_CODE` erős, helyi egyszeri
-telepítői kód legyen. Az üres vagy hiányzó kód letiltja a regisztrációt; az Admin létrejötte
+telepítői kód legyen. Az üres vagy hiányzó kód letiltja az első Admin létrehozását; az Admin létrejötte
 után a változó elhagyható (`unset MAIR_SETUP_CODE`, majd újraindítás). Semmit ne írjon
 Gitbe vagy parancssori argumentumba ezekből.
 
@@ -33,11 +33,13 @@ Az SQLite alapértelmezett helye `mair.sqlite3`; a fejlesztői példány elkül�
 megadható a `MAIR_DB_PATH` környezeti változó. Teszthez válasszon új adatbázist, ne írja
 felül a meglévőt.
 
-Első beállítás → Admin belépés → Adminisztráció / Felhasználókezelés → Meghívó kiadása.
-Az Adminisztráció / Konfiguráció alatt állítható az új meghívók érvényessége (alapból 24
-óra); a már kiadott meghívók lejárata nem változik. A címzett a helyben befogott levélből
-nyitja meg a hivatkozást egy külön munkamenetben, ott kétszer megadja első jelszavát, majd
-belép és saját üres profilját töltheti ki. Kijelentkezés után a mentett profil ismét olvasható.
+Az első beállítás után a Vendég a Belépés → Regisztráció menüponton adhatja meg nevét és
+e-mail-címét. Az Admin továbbra is az Adminisztráció / Felhasználókezelés oldalon hívhat meg
+Usert. Az Adminisztráció / Konfiguráció alatt mindkét úthoz beállítható az új
+jelszóbeállító linkek érvényessége (alapból 24 óra); a már kiadott linkek lejárata nem
+változik. A címzett kijelentkezve nyissa meg a helyben befogott levél hivatkozását.
+Az első jelszó mentése létrehozza a User fiókot és azonnal belépteti a címzettet, aki
+kitöltheti saját üres profilját. Később a szokásos belépéssel érheti el a mentett profilt.
 
 ### Helyi levélbefogó és takarítás
 

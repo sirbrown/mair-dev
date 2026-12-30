@@ -1,0 +1,16 @@
+{% extends "gazda/base.html" %}
+{% block title %}Regisztráció{% endblock %}
+{% block content %}
+  <section class="card">
+    <p class="eyebrow">Felhasználói fiók</p>
+    <h1>Regisztráció</h1>
+    <p class="intro">Adja meg nevét és e-mail-címét. A fiókja akkor jön létre, amikor a levélben kapott hivatkozáson beállítja első jelszavát.</p>
+    {% include "gazda/form_errors.html" %}
+    <form method="post" action="{% url 'register_user' %}">
+      {% csrf_token %}
+      {% for field in form %}{% include "gazda/field.html" %}{% endfor %}
+      <button type="submit">Regisztráció indítása</button>
+    </form>
+    <p><a href="{% url 'login' %}">Vissza a belépéshez</a></p>
+  </section>
+{% endblock %}
