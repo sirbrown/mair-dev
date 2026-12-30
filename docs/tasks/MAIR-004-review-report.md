@@ -55,3 +55,45 @@ Mind a 40 teszt és a két előírt böngészőút sikeres, de külön próbába
 ## Határok és következő lépés
 
 A vizsgált kód git archive másolatán, ideiglenes MAIR_DB_PATH, MAIR_MAIL_PATH, MAIR_LOG_PATH és friss titkok mellett futottak a próbák. A külön próbafájlok, képek, naplók és adatbázisok nem részei a jelentésnek. Nem történt éles, külső levelezési, más böngészős vagy fizikai telefonos vizsgálat. A meglévő adatbázist, levéltárat és local_start.sh fájlt nem használtam. A javítás után a fejlesztő adjon új kódazonosítót és a három új regresszió eredményét; az ellenőr ismételje meg a teljes helyi próbát.
+
+---
+
+## Ismételt független felülvizsgálat – 2026-12-31, Budapest · web-reviewer
+
+**Aktuális döntés: Továbbadható a következő ellenőrzési szakaszba (Pass for next gate).** Mindhárom korábbi hiba lezárva, új akadályt nem találtam. A fenti döntés az első kódváltozatra vonatkozik.
+
+**Hatókör:** MAIR-004 v1.0, 0.1.2-dev, dev/mair-round1. A fenti követelményalap (93f7fb6), feladat és termékterv (0210ebf) változatlan mérce. Vizsgált különbség: b6c8b5d → `a1221b37cd65df6c772c2526ea026eaa9c523934`, külön a javítások az e18a2f4 óta. Az [átadás](MAIR-004-builder-handoff.md) `8505bda93b8c777c243fdc4941f16415d155a5c5` csak dokumentációt és bizonyítékot módosít. A korábbi tesztelvárások fent részletezett változásai továbbra is indokoltak.
+
+### Korábbi megállapítások
+
+- **F-01 (magas) – lezárva.** A gazda/views.py configuration mentése írási foglalás után ugyanabban a tranzakcióban ellenőrzi az aktív Admin azonosítóját és verzióját. A ParallelTest két külön kapcsolattal az érvényesítés után megállított kérést lefokozás és lefokozás utáni visszaemelés esetén is 403-mal zárta. A beállítás nem változott, friss jogosult kérés menthetett.
+- **F-02 (közepes) – lezárva.** A site.css már a számlalista elemét is tördeli. A browser_check.py mentés után a teljes 34 karakteres értéket megtalálta, a listaelem és a dokumentum szélessége is megfelelő 360 és 1280 px-en. A kitakart mobilképen a sor a kártyán belül marad.
+- **F-03 (közepes) – lezárva.** A gazda/views.py setup ága naplózza a hiányzó beállítást. A regresszión túl külön Django-klienssel üres telepítőkód mellett GET és POST: 200, kérésenként eltérő UUIDv4, egyező fejléc, HTML és napló, ok: hiányzó_telepítőkód. Nincs létrejött fiók vagy visszaírt kódjel. Az ismeretlen út telepítés előtt szabályos 302; telepítés után belépve 404, azonosító-egyezés, a próbajel nem látszik sem a válaszban, sem a naplóban. Fájlmód: 0600.
+
+### Elfogadási feltételek a javított kódon
+
+| Feltétel | Állapot | Újrafuttatott bizonyíték |
+|---|---|---|
+| AC-01 | Igazolt | DiagnosticsTest: kezelt és váratlan hibák, 500 helye és verziója; böngészős űrlaphiba, 404; F-03. |
+| AC-02 | Igazolt | Próbajelek kizárása, forgatás, jogosultság, szűrt tartalék napló, szerverkimenet; külön klienspróba. |
+| AC-03 | Igazolt | Szűrés, üres lista, meghívás, szerepváltások és közvetlen hozzáférések; LifecycleTest és Chromium. |
+| AC-04 | Igazolt | Mindkét reaktiválási út, megőrzött adatok, régi munkamenet kizárása. |
+| AC-05 | Igazolt | Jelszócsere, érvénytelen és lejárt linkek, újralétrehozás, levélhiba, párhuzamos beváltás egy sikerrel. |
+| AC-06 | Igazolt | Három utolsóAdmin-tilalom és párhuzamos kölcsönös inaktiválás; foglalás a számlálás előtt. |
+| AC-07 | Igazolt | Megszakítás, hibás megerősítés, saját adatok kaszkádja, köztes hiba visszagörgetése, másik profil védelme. |
+| AC-08 | Igazolt | CSRF, metódus, mezők, idegen munkamenet, egységes nyilvános válasz, F-01. |
+| AC-09 | Igazolt | Profilkapu, minimális és teljes mentés, két számla visszaolvasása. |
+| AC-10 | Igazolt | Sémaszélek, hibás sor javítása, ürítés, számlacsere és eltávolítás, létrehozási és verzióütközés. |
+| AC-11 | Igazolt | Két User és Admin elkülönítése; régi SQLite-másolat migrációja és korábbi állapot visszaállítása. |
+| AC-12 | Igazolt | Két szélességen szerepmenük, fókusz, billentyűzet, címkék, szélességek; asztali fióklista és mobilprofil kézi szemléje, F-02. |
+| AC-13 | Igazolt | Teljes regresszió és Chromium: telepítés, munkamenetek, konfiguráció újraindítás után, mindkét regisztráció, ütközések, linkek, egyszeri verziójelzés. |
+
+### Futtatás és határok
+
+Linux, Python 3.13.5, Django 5.2.20, fájlalapú SQLite, Chromium 156.0.8078.159. A javított commit git archive másolatán, a migrációs próbához megadott helyi GIT_DIR mellett, elkülönített ideiglenes adatbázisokkal, helyi levélbefogóval, naplókkal és friss titkokkal, kizárólag szintetikus adatokon:
+
+- `git diff --check b6c8b5d a1221b3`: tiszta. `python manage.py migrate --noinput`, `check`, `makemigrations --check --dry-run`: sikeres, 0 rendszerhiba, nincs hiányzó migráció.
+- `python manage.py test -v2`: 42/42 sikeres, 54,429 s.
+- `python scripts/browser_check.py --chromium /usr/bin/chromium --output "$D/images"`: 360 és 1280 px sikeres.
+
+A próbafájlok nem kerültek a tárolóba. A meglévő adatbázis, levéltár és local_start.sh érintetlen. Nem vizsgáltam külső levelezést, éles kiszolgálást, fizikai telefont vagy másik böngészőt. **Következő lépés:** a koordinátor átadhatja a változatot a megrendelőnek helyi átvételi próbára. Ez nem összeolvasztási vagy telepítési engedély.
