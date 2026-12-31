@@ -231,3 +231,37 @@ select { font: inherit; max-width: 100%; padding: .35rem; }
 .bank-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
 .bank-row .field { min-width: 0; }
 .bank-row input[type=checkbox] { width: auto; min-height: auto; }
+
+/* Adózás: a táblázat görgethető, nem a teljes oldal. */
+.tax-section {
+  margin: 1.25rem 0;
+  padding: clamp(.85rem, 3vw, 1.5rem);
+  background: var(--paper, #fff);
+  border: 1px solid var(--line, #d6dacb);
+  border-radius: .7rem;
+  min-width: 0;
+}
+.tax-scroll { width: 100%; max-width: 100%; overflow: auto; margin-block: 1rem; }
+.tax-table { border-collapse: collapse; width: 100%; min-width: 32rem; }
+.tax-table td, .tax-table th {
+  border-bottom: 1px solid var(--line, #d6dacb);
+  padding: .6rem;
+  text-align: left;
+  vertical-align: top;
+  min-width: 6rem;
+  overflow-wrap: anywhere;
+}
+.tax-table th { background: #e8edde; color: #233810; }
+.tax-table td label { white-space: normal; }
+.tax-search { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.tax-search > div { min-width: 0; }
+.tax-search select, .tax-search input[type="search"] { width: 100%; max-width: 100%; }
+.tax-section input[type="checkbox"], .tax-scroll input[type="checkbox"] { width: auto; }
+.tax-pager { display: flex; flex-wrap: wrap; gap: .75rem; }
+.tax-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .7rem; }
+.tax-facts dt { font-weight: bold; }
+.tax-facts > div { min-width: 0; padding-block: .4rem; }
+.tax-delete summary { cursor: pointer; margin-top: .5rem; }
+.tax-delete form label { display: block; }
+.tax-delete form button { display: block; margin-top: .6rem; }
+:where(.tax-scroll, .tax-delete summary, .tax-search select):focus-visible { outline: 3px solid #365a20; outline-offset: -3px; }

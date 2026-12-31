@@ -19,6 +19,9 @@ OPERATIONS = frozenset({
     "home", "setup", "login", "register_user", "logout", "new_user", "configuration",
     "redeem_invitation", "profile", "accounts", "account_role", "account_password",
     "account_disable", "account_reactivate", "account_delete",
+    "invoice_archive", "invoice_upload", "invoice_run", "invoice_download", "archive_delete",
+    "invoice_list", "invoice_detail", "invoice_delete", "partner_list", "partner_new",
+    "partner_edit", "partner_delete",
 })
 STATUS_REASONS = {
     400: "érvénytelen_kérés", 403: "tiltott", 404: "nem_található",

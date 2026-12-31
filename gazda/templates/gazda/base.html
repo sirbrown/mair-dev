@@ -29,6 +29,12 @@
             <button type="submit" class="logout">Kijelentkezés</button>
           </form>
         </div>
+        <div class="nav-group" role="group" aria-labelledby="tax-links-label">
+          <span id="tax-links-label">Adózás</span>
+          <a href="{% url 'invoice_archive' %}"{% if request.tax_menu == 'archive' %} aria-current="{% if request.resolver_match.url_name == 'invoice_archive' %}page{% else %}location{% endif %}"{% endif %}>Számla import</a>
+          <a href="{% url 'invoice_list' %}"{% if request.tax_menu == 'invoice' %} aria-current="{% if request.resolver_match.url_name == 'invoice_list' %}page{% else %}location{% endif %}"{% endif %}>Számlák</a>
+          <a href="{% url 'partner_list' %}"{% if request.tax_menu == 'partner' %} aria-current="{% if request.resolver_match.url_name == 'partner_list' %}page{% else %}location{% endif %}"{% endif %}>Partnernyilvántartás</a>
+        </div>
         {% if request.user.role == 'admin' %}
         <div class="nav-group" role="group" aria-labelledby="admin-links-label">
           <span id="admin-links-label">Adminisztráció</span>

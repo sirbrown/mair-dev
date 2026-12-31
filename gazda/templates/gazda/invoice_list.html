@@ -1,0 +1,55 @@
+{% extends "gazda/base.html" %}
+{% block title %}Számlák{% endblock %}
+{% block layout %}wide{% endblock %}
+{% block content %}
+<h1>Számlák</h1>
+<form method="get" class="tax-section tax-search">
+  <div><label for="field">Keresési mező</label>
+    <select name="field" id="field"><option value="">– Válasszon mezőt –</option>
+      {% for key, entry in fields.items %}
+      <option value="{{ key }}"{% if field == key %} selected{% endif %}>{% if entry.0 %}Tétel{% else %}Fejléc{% endif %} · {{ entry.1.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div><label for="q">Keresett érték</label><input id="q" name="q" type="search" value="{{ query }}" aria-describedby="search-hint">
+    <p class="hint" id="search-hint">Szövegnél részlet, számnál, dátumnál és jelölőnél pontos érték.</p>
+    <label><input type="checkbox" name="missing" value="1"{% if missing %} checked{% endif %}> Hiányzó érték (keresőkifejezés nélkül)</label>
+  </div>
+  <div><label for="sort">Rendezési mező</label>
+    <select name="sort" id="sort">
+      {% for key, entry in fields.items %}
+      <option value="{{ key }}"{% if sort == key %} selected{% endif %}>{% if entry.0 %}Tétel{% else %}Fejléc{% endif %} · {{ entry.1.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div><label for="dir">Rendezés iránya</label>
+    <select name="dir" id="dir">
+      <option value="asc"{% if direction == 'asc' %} selected{% endif %}>Növekvő</option>
+      <option value="desc"{% if direction == 'desc' %} selected{% endif %}>Csökkenő</option>
+    </select>
+  </div>
+  <div><button>Keresés és rendezés</button> <a href="{% url 'invoice_list' %}">Alaphelyzet</a></div>
+</form>
+{% if page_obj.object_list %}
+<div class="tax-scroll" role="region" aria-label="Számlák táblázata" tabindex="0">
+<table class="tax-table">
+  <thead><tr><th scope="col">Számla sorszáma</th><th scope="col">Kelte</th><th scope="col">Eladó neve</th><th scope="col">Eladói törzsszám</th><th scope="col">Bruttó összeg (forintban)</th></tr></thead>
+  <tbody>
+  {% for invoice in page_obj %}
+    <tr><td><a href="{% url 'invoice_detail' invoice.pk %}">{{ invoice.invoice_number }}</a></td><td>{{ invoice.issued|date:"Y-m-d" }}</td>
+      <td>{{ invoice.seller_name }}</td><td>{{ invoice.seller_taxpayer }}</td><td>{% include "gazda/tax_value.html" with value=invoice.gross_huf %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<nav class="tax-pager" aria-label="Számlák lapozása">
+  {% if page_obj.has_previous %}<a href="{{ previous }}">Előző oldal</a>{% endif %}
+  <span aria-current="page">{{ page_obj.number }}. oldal / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="{{ next }}">Következő oldal</a>{% endif %}
+</nav>
+{% elif filtered %}
+  <p>Nincs találat. <a href="{% url 'invoice_list' %}">Törölje a szűrést</a> vagy módosítsa a keresést.</p>
+{% else %}
+  <p>Nincs megjeleníthető számla. <a href="{% url 'invoice_archive' %}">Töltsön fel és importáljon NAV-exportot.</a></p>
+{% endif %}
+{% endblock %}

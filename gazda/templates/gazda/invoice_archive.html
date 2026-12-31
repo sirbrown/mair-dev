@@ -1,0 +1,67 @@
+{% extends "gazda/base.html" %}
+{% block title %}Számla import{% endblock %}
+{% block layout %}wide{% endblock %}
+{% block content %}
+<h1>Számla import</h1>
+<section class="tax-section" aria-labelledby="feltoltes">
+  <h2 id="feltoltes">1. Feltöltés az archívumba</h2>
+  <p>A feltöltés nem importál számlát. Válasszon bejövő teljes NAV XLSX-exportokat: legfeljebb 10 fájlt, fájlonként 10 MiB-ot, összesen 20 MiB-ot.</p>
+  <form method="post" enctype="multipart/form-data" action="{% url 'invoice_upload' %}">
+    {% csrf_token %}
+    {% if upload_form.errors %}{% include "gazda/form_errors.html" with form=upload_form %}{% endif %}
+    {% for field in upload_form %}{% include "gazda/field.html" %}{% endfor %}
+    <button>Feltöltés</button>
+  </form>
+</section>
+{% if report %}
+<section class="tax-section" id="eredmeny" aria-labelledby="eredmeny-cim" tabindex="-1">
+  <h2 id="eredmeny-cim">Eredmény</h2>
+  {% if report.uploads %}<p role="status">{{ report.uploads }} fájl az archívumba került. Az importhoz jelölje ki a fájlokat alább.</p>{% endif %}
+  {% for entry in report.entries %}
+    <div {% if entry.issue %}role="alert" class="notice error"{% else %}role="status"{% endif %}>
+      <p>Fájlazonosító: {{ entry.archive_id }}{% if entry.index %} · Fájl helye a feltöltésben: {{ entry.index }}{% endif %}</p>
+      {% if entry.issue %}
+        <p>Munkalap: {{ entry.issue.sheet }} · Sor: {{ entry.issue.row }} · Mező: {{ entry.issue.field }} · Ok: {{ entry.issue.reason }}</p>
+        {% if entry.identifier %}<p>Hibaazonosító: <code>{{ entry.identifier }}</code></p>{% endif %}
+      {% else %}
+        <p>Sikeres import: {{ entry.headers }} fejléc, {{ entry.items }} tétel.</p>
+        {% if entry.warnings %}
+        <details><summary>Figyelmeztetések ({{ entry.warnings|length }})</summary><ul>
+          {% for warning in entry.warnings %}<li>Munkalap: {{ warning.sheet }} · Sor: {{ warning.row }} · Mező: {{ warning.field }} · {{ warning.reason }}</li>{% endfor %}
+        </ul></details>
+        {% endif %}
+      {% endif %}
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+<section class="tax-section" aria-labelledby="importalas">
+  <h2 id="importalas">2. Archívum és importálás</h2>
+  {% if selection_error %}<p class="notice error" role="alert">{{ selection_error }}</p>{% include "gazda/error_id.html" %}{% endif %}
+  {% if archives %}
+    <p>A kijelölt fájlok a feltöltés sorrendjében kerülnek be; a későbbi sikeres import felülírja az egyező számlát.</p>
+    <form method="post" id="import-form" action="{% url 'invoice_run' %}">
+      {% csrf_token %}
+      <button>Kijelöltek importálása</button>
+    </form>
+    <div class="tax-scroll" role="region" aria-label="Archív fájlok táblázata" tabindex="0">
+      <table class="tax-table">
+        <thead><tr><th scope="col">Kijelölés</th><th scope="col">Azonosító</th><th scope="col">Név</th><th scope="col">Feltöltve (helyi idő)</th><th scope="col">Méret</th><th scope="col">Műveletek</th></tr></thead>
+        <tbody>
+        {% for file in archives %}
+        <tr>
+          <td><label><input form="import-form" type="checkbox" name="ids" value="{{ file.pk }}"> {{ file.pk }}. fájl</label></td>
+          <td>{{ file.pk }}</td>
+          <td>{{ file.filename }}</td><td>{{ file.uploaded_at|date:"Y.m.d. H:i:s T" }}</td><td>{{ file.size }} bájt</td>
+          <td><a href="{% url 'invoice_download' file.pk %}" aria-label="{{ file.pk }}. fájl letöltése">Letöltés</a>
+          {% url 'archive_delete' file.pk as action %}{% include "gazda/tax_delete.html" with description="Csak az archív fájl törlődik, az importált számlák megmaradnak." %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Az archívum üres. <a href="#feltoltes">Töltsön fel egy bejövő NAV-exportot.</a></p>
+  {% endif %}
+</section>
+{% endblock %}

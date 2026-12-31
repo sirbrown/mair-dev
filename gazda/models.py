@@ -6,6 +6,7 @@ from django.utils.crypto import salted_hmac
 from django.db.models.functions import Lower
 
 from .profile_fields import OPTIONAL_FIELDS
+from .invoice_schema import HEADER, ITEM, PARTNER
 
 
 class AccountManager(BaseUserManager):
@@ -125,3 +126,61 @@ class Invitation(models.Model):
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.NEW)
     account = models.ForeignKey(Account, null=True, on_delete=models.CASCADE)
     account_version = models.PositiveBigIntegerField(null=True)
+
+
+# A számértékek kanonikus decimális szövegek: SQLite REAL nem veszteségmentes.
+
+
+def _invoice_columns(model, columns):
+    types = {"date": models.DateField, "flag": models.BooleanField}
+    for column in columns:
+        field = types.get(column.kind, models.TextField)
+        model.add_to_class(column.key, field(column.label, null=not column.required,
+                                            blank=not column.required))
+
+
+class InvoiceArchive(models.Model):
+    profile = models.ForeignKey(FarmerProfile, on_delete=models.CASCADE)
+    filename = models.CharField(max_length=255)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    size = models.PositiveIntegerField()
+    content = models.BinaryField()
+
+    class Meta:
+        indexes = [models.Index(fields=["profile", "uploaded_at", "id"], name="archive_profile_time")]
+
+
+class Invoice(models.Model):
+    profile = models.ForeignKey(FarmerProfile, on_delete=models.CASCADE)
+    isDeleted = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "invoice_number", "seller_taxpayer"],
+                                    name="invoice_profile_business_key"),
+        ]
+        indexes = [models.Index(fields=["profile", "isDeleted", "issued", "id"], name="invoice_profile_issued")]
+
+
+class InvoiceItem(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="items")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["invoice", "line_number"], name="invoice_item_number"),
+        ]
+
+
+class Partner(models.Model):
+    profile = models.ForeignKey(FarmerProfile, on_delete=models.CASCADE)
+    manual = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "seller_taxpayer"], name="partner_profile_taxpayer"),
+        ]
+
+
+_invoice_columns(Invoice, HEADER)
+_invoice_columns(InvoiceItem, ITEM)
+_invoice_columns(Partner, PARTNER)

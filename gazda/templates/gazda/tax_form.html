@@ -1,0 +1,14 @@
+{% extends "gazda/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<section class="tax-section">
+<form method="post">
+  {% csrf_token %}
+  {% include "gazda/form_errors.html" %}
+  {% for field in form %}{% include "gazda/field.html" %}{% endfor %}
+  <button>{% if form.confirm %}Törlés megerősítése{% else %}Mentés{% endif %}</button>
+  <a href="{{ back }}">Mégse</a>
+</form>
+</section>
+{% endblock %}

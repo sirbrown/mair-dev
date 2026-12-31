@@ -1,0 +1,1 @@
+{% if value is None %}–{% elif value is True %}Igen{% elif value is False %}Nem{% else %}{% firstof value|date:"Y-m-d" value %}{% endif %}

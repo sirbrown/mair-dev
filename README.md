@@ -121,3 +121,23 @@ helyileg elérhető Chromiummal, új szintetikus adatbázissal mindkét mérethe
 python -m pip install -r requirements-browser.txt
 python scripts/browser_check.py --chromium "$(command -v chromium)" --output "$(mktemp -d)"
 ```
+
+### Bejövő számlák és partnerek
+
+A saját gazdálkodói profil birtokában az **Adózás → Számla import** oldalon a NAV
+**bejövő, teljes XLSX-exportját** töltheti fel. A fájl változatlanul, privát
+archívumba kerül. A számlákat külön lépésben, az archív fájlok kijelölésével
+importálhatja. Az eredmény a fájlok mellett megadja a betöltött fejlécek és
+tételek számát vagy a hiba helyét. A vevő eltérő adószáma figyelmeztetés, nem
+akadály. A fájlok törlése nem törli a számlákat.
+
+Az **Adózás → Számlák** listában fejléc- és tételmező szerint kereshet és
+rendezhet. A töröltnek jelölt számlát egy későbbi egyező import teljes
+tételcserével visszaállítja. A **Partnernyilvántartás** kézzel mentett adatait
+nem módosítja az import; a partner javítása vagy törlése sem írja át a
+számlákat. A mentés az SQLite-adatbázissal együtt az archív fájlokat is
+tartalmazza, ezért tárolja privát helyen.
+
+Az ismételhető szintetikus ellenőrzés: `python manage.py test`,
+`python scripts/browser_check_mair005.py --chromium "$(command -v chromium)" --output "$(mktemp -d)"`,
+`bash scripts/mair005_migration_check.sh` és `python scripts/mair005_benchmark.py`.

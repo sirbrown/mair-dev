@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from gazda import account_views, views
+from gazda import account_views, invoice_views, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -18,6 +18,18 @@ urlpatterns = [
     path("adminisztracio/konfiguracio/", views.configuration, name="configuration"),
     path("meghivas/<str:token>/", views.redeem_invitation, name="redeem_invitation"),
     re_path(r"^meghivas/.*$", views.redeem_invitation, {"token": ""}),
+    path("adozas/szamla-import/", invoice_views.archive_list, name="invoice_archive"),
+    path("adozas/szamla-import/feltoltes/", invoice_views.upload, name="invoice_upload"),
+    path("adozas/szamla-import/import/", invoice_views.run_import, name="invoice_run"),
+    path("adozas/szamla-import/<int:pk>/letoltes/", invoice_views.download, name="invoice_download"),
+    path("adozas/szamla-import/<int:pk>/torles/", invoice_views.archive_delete, name="archive_delete"),
+    path("adozas/szamlak/", invoice_views.invoice_list, name="invoice_list"),
+    path("adozas/szamlak/<int:pk>/", invoice_views.invoice_detail, name="invoice_detail"),
+    path("adozas/szamlak/<int:pk>/torles/", invoice_views.invoice_delete, name="invoice_delete"),
+    path("adozas/partnerek/", invoice_views.partner_list, name="partner_list"),
+    path("adozas/partnerek/uj/", invoice_views.partner_form, name="partner_new"),
+    path("adozas/partnerek/<int:pk>/", invoice_views.partner_edit, name="partner_edit"),
+    path("adozas/partnerek/<int:pk>/torles/", invoice_views.partner_delete, name="partner_delete"),
     path("profil/", views.profile, name="profile"),
 ]
 

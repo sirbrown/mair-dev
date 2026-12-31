@@ -8,7 +8,9 @@ SECRET_KEY = os.environ.get("MAIR_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured("A MAIR_SECRET_KEY környezeti változó megadása kötelező.")
 MAIR_SETUP_CODE = os.environ.get("MAIR_SETUP_CODE", "")
-MAIR_VERSION = "0.1.2-dev"
+MAIR_VERSION = "0.2.0-dev"
+os.environ["OPENPYXL_LXML"] = "False"
+os.environ["OPENPYXL_DEFUSEDXML"] = "True"
 DEBUG = False
 ALLOWED_HOSTS = ["127.0.0.1"]
 ROOT_URLCONF = "mair.urls"

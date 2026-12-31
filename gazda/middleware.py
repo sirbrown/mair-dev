@@ -4,6 +4,7 @@ from django.shortcuts import redirect
 from django.urls import Resolver404, resolve
 from django.utils.cache import add_never_cache_headers
 
+from .invoice_views import METHODS as TAX_METHODS, tax_gate
 from .models import Account, setup_finished
 from .views import forbidden, not_found, redeem_invitation, register_user
 
@@ -41,6 +42,8 @@ def local_account_gate(get_response):
         elif match and match.func in (register_user, redeem_invitation) and request.method not in ("GET", "POST"):
             # A nem támogatott metódusokra a CSRF-ellenőrzés előtt adunk 405-öt.
             response = HttpResponseNotAllowed(("GET", "POST"))
+        elif page in TAX_METHODS:
+            response = tax_gate(request, page) or get_response(request)
         else:
             response = get_response(request)
         add_never_cache_headers(response)

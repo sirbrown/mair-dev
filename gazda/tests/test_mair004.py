@@ -11,6 +11,7 @@ from threading import Barrier, Event
 from unittest.mock import patch
 from uuid import UUID
 
+from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -444,7 +445,7 @@ class DiagnosticsTest(TestCase):
                     self.assertEqual(events[identifier]["http"], response.status_code)
                     self.assertNotIn(b"synthetic-", response.content)
                 crash_entry = events[cases[-2][0]["X-Error-ID"]]
-                self.assertEqual(crash_entry["verzió"], "0.1.2-dev")
+                self.assertEqual(crash_entry["verzió"], settings.MAIR_VERSION)
                 self.assertEqual((crash_entry["modul"], crash_entry["függvény"], crash_entry["sor"]),
                                  (__name__, "crash", crash.__code__.co_firstlineno + 1))
                 self.assertNotIn("synthetic-", file.read_text())

@@ -1,0 +1,27 @@
+{% extends "gazda/base.html" %}
+{% block title %}Számla részletei{% endblock %}
+{% block layout %}wide{% endblock %}
+{% block content %}
+<h1>Számla részletei – {{ invoice.invoice_number }}</h1>
+<p><a href="{% url 'invoice_list' %}">Vissza a számlákhoz</a></p>
+<section class="tax-section" aria-labelledby="fejlec">
+  <h2 id="fejlec">Fejlécadatok</h2>
+  <dl class="tax-facts">
+    {% for title, value in header %}<div><dt>{{ title }}</dt><dd>{% include "gazda/tax_value.html" %}</dd></div>{% endfor %}
+  </dl>
+</section>
+<section class="tax-section" aria-labelledby="tetelek">
+  <h2 id="tetelek">Tételadatok</h2>
+  <p>A széles táblázat oldalirányban görgethető.</p>
+  <div class="tax-scroll" role="region" aria-label="Számlatételek táblázata" tabindex="0">
+    <table class="tax-table">
+      <thead><tr>{% for col in columns %}<th scope="col">{{ col.label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in items %}<tr>{% for value in row %}<td>{% include "gazda/tax_value.html" %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+<section class="tax-section" aria-label="Számla törlése">
+  {% url 'invoice_delete' invoice.pk as action %}
+  {% include "gazda/tax_delete.html" with description="A számla törölt jelölést kap; egy későbbi egyező import helyreállíthatja." %}
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "gazda/base.html" %}
+{% block title %}Partnernyilvántartás{% endblock %}
+{% block layout %}wide{% endblock %}
+{% block content %}
+<h1>Partnernyilvántartás</h1>
+<p><a class="button" href="{% url 'partner_new' %}">Új partner</a></p>
+{% if partners %}
+<div class="tax-scroll" role="region" aria-label="Partnerek táblázata" tabindex="0">
+<table class="tax-table">
+  <thead><tr><th scope="col">Név</th><th scope="col">Törzsszám</th><th scope="col">ÁFA-kód</th><th scope="col">Megyekód</th><th scope="col">Ország</th><th scope="col">Irányítószám</th><th scope="col">Település</th><th scope="col">Többi címadat</th><th scope="col">Forrás</th><th scope="col">Műveletek</th></tr></thead>
+  <tbody>
+    {% for partner in partners %}
+    <tr>
+      <td><a href="{% url 'partner_edit' partner.pk %}">{{ partner.seller_name }}</a></td><td>{{ partner.seller_taxpayer }}</td>
+      <td>{{ partner.seller_vat|default_if_none:"–" }}</td><td>{{ partner.seller_county|default_if_none:"–" }}</td>
+      <td>{{ partner.seller_country|default_if_none:"–" }}</td><td>{{ partner.seller_postal|default_if_none:"–" }}</td>
+      <td>{{ partner.seller_city|default_if_none:"–" }}</td><td>{{ partner.seller_address|default_if_none:"–" }}</td>
+      <td>{% if partner.manual %}Kézzel mentett{% else %}Importált{% endif %}</td>
+      <td>{% url 'partner_delete' partner.pk as action %}{% include "gazda/tax_delete.html" with description="A partner törlődik, a számlák adatai nem változnak." %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Nincs nyilvántartott partner. Adjon hozzá egy partnert vagy <a href="{% url 'invoice_archive' %}">importáljon számlákat</a>.</p>
+{% endif %}
+{% endblock %}
