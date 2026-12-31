@@ -18,6 +18,7 @@ from openpyxl.utils.cell import coordinate_to_tuple
 from openpyxl.utils.datetime import from_excel
 from openpyxl.worksheet._reader import VALUE_TAG, WorkSheetParser
 
+from .forms import PartnerForm
 from .invoice_schema import HEADER, HEADER_SHEET, ITEM, ITEM_SHEET, OPTIONAL_TITLE, PARTNER
 from .models import Invoice, InvoiceArchive, InvoiceItem, Partner
 
@@ -29,6 +30,32 @@ DEFAULT_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.shee
 
 PACKAGE_ERROR = "Nem olvasható vagy nem támogatott XLSX-csomag."
 BLOCKED = "Képlet, makró, külső vagy aktív hivatkozás nem engedélyezett."
+
+
+
+# Csak közvetlen, belső A1-hivatkozás vagy ezek egyesítése engedélyezett
+# (például az Excel nyomtatási tartománya és címsorai).
+NAME_SHEET = r"(?:'(?:[^'\[\]]|'')+'|[\w.]+)!"
+NAME_COL = r"\$?[A-Za-z]{1,3}"
+NAME_ROW = r"\$?[1-9][0-9]{0,6}"
+NAME_CELL = NAME_COL + NAME_ROW
+NAME_REFERENCE = re.compile(
+    rf"(?:{NAME_SHEET})?(?:{NAME_CELL}(?::{NAME_CELL})?|{NAME_COL}:{NAME_COL}|{NAME_ROW}:{NAME_ROW})"
+)
+
+
+def is_range_name(value):
+    # A vessző idézőjeles lapnévben is előfordulhat; teljes hivatkozásokat olvasunk.
+    value = (value or "").strip().removeprefix("=")
+    offset = 0
+    while match := NAME_REFERENCE.match(value, offset):
+        end = match.end()
+        if end == len(value):
+            return True
+        if value[end] != ",":
+            break
+        offset = end + 1
+    return False
 
 
 @dataclass(frozen=True)
@@ -112,7 +139,7 @@ def check_package(data):
                                     or any(x in (kind + relation) for x in
                                            ("macroenabled", "vbaproject", "externallink", "macrosheet",
                                             "activex", "connections", "oleobject"))
-                                    or (tag == "definedName" and "[" in (elem.text or ""))):
+                                    or (tag == "definedName" and not is_range_name(elem.text))):
                                 raise ImportIssue(BLOCKED)
                             stack.pop()
                             if stack:
@@ -345,6 +372,9 @@ def read_import(data, profile):
                 if number in items[key]:
                     raise ImportIssue("Ismételt tételsorszám.", ITEM_SHEET, row, ITEM[5].label)
                 items[key][number] = item
+                if not item["buyer_taxpayer"] or item["buyer_taxpayer"] != profile.taxpayer_id:
+                    warnings.append(Location("A vevő törzsszáma hiányzik vagy eltér a profilétól.",
+                                             ITEM_SHEET, row, ITEM[1].label))
             for key, (row, _) in headers.items():
                 if not items[key]:
                     raise ImportIssue("A számlához nincs tétel.", HEADER_SHEET, row, HEADER[0].label)
@@ -356,11 +386,25 @@ def read_import(data, profile):
         raise ImportIssue(PACKAGE_ERROR) from exc
 
 
+def check_partner_rows(profile, headers):
+    for row, header in headers.values():
+        form = PartnerForm({column.key: header[column.key] for column in PARTNER})
+        if form.is_valid():
+            continue
+        # A kézzel védett partnerhez nem írunk a forrásból.
+        if Partner.objects.filter(profile=profile, seller_taxpayer=header["seller_taxpayer"], manual=True).exists():
+            continue
+        for column in PARTNER:
+            if errors := form.errors.get(column.key):
+                raise ImportIssue(str(errors[0]), HEADER_SHEET, row, column.label)
+
+
 @transaction.atomic
 def save_import(profile, archive_id, headers, items):
     # Az egyetlen fájl teljes módosítása ugyanabban a tranzakcióban; SQLite-on
     # a párhuzamos író vagy sorban sikerül, vagy hiba után újrapróbálható.
     InvoiceArchive.objects.filter(profile=profile).only("pk").select_for_update().get(pk=archive_id)
+    check_partner_rows(profile, headers)
     for key, (_, header) in headers.items():
         invoice, _ = Invoice.objects.update_or_create(
             profile=profile, invoice_number=key[0], seller_taxpayer=key[1],

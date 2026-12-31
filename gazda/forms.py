@@ -93,20 +93,27 @@ class LoginForm(forms.Form):
     password = password_field("Jelszó", "current-password")
 
 
+TAXPAYER_PATTERN = r"\A[0-9]{8}\Z"
+VAT_PATTERN = r"\A[1-5]\Z"
+COUNTY_PATTERN = r"\A[0-9]{2}\Z"
+COUNTRY_PATTERN = r"\A[A-Z]{2}\Z"
+POSTAL_PATTERN = r"\A[A-Z0-9][A-Z0-9 \t\n\r-]{1,8}[A-Z0-9]\Z"
+
+
 class ProfileForm(forms.Form):
     family_name = text("Vezetéknév", limit=50, autocomplete="family-name")
     given_name = text("Keresztnév", limit=50, autocomplete="given-name")
-    taxpayer_id = text("Törzsszám", limit=8, numeric=True, pattern=r"\A[0-9]{8}\Z",
+    taxpayer_id = text("Törzsszám", limit=8, numeric=True, pattern=TAXPAYER_PATTERN,
                        hint="Pontosan 8 számjegy.")
-    vat_code = text("ÁFA-kód", limit=1, numeric=True, pattern=r"\A[1-5]\Z",
+    vat_code = text("ÁFA-kód", limit=1, numeric=True, pattern=VAT_PATTERN,
                     hint="Egy számjegy 1 és 5 között.")
-    county_code = text("Megyekód", limit=2, numeric=True, pattern=r"\A[0-9]{2}\Z",
+    county_code = text("Megyekód", limit=2, numeric=True, pattern=COUNTY_PATTERN,
                        hint="Pontosan 2 számjegy.")
-    country_code = text("Országkód", limit=2, autocomplete="country", pattern=r"\A[A-Z]{2}\Z",
+    country_code = text("Országkód", limit=2, autocomplete="country", pattern=COUNTRY_PATTERN,
                         hint="Két nagybetű, például HU.")
     # XSD \s means space, tab, LF, and CR, not Python's Unicode whitespace.
     postal_code = text("Irányítószám", limit=10, autocomplete="postal-code",
-                       pattern=r"\A[A-Z0-9][A-Z0-9 \t\n\r-]{1,8}[A-Z0-9]\Z",
+                       pattern=POSTAL_PATTERN,
                        hint="3–10 karakter; nagybetűvel vagy számjeggyel kezdődjön és végződjön. Középen szóköz vagy kötőjel is lehet.")
     city = text("Település", limit=255, autocomplete="address-level2")
     address = text("Többi címadat", limit=255, autocomplete="street-address",
@@ -174,3 +181,19 @@ class BankRowForm(forms.Form):
 
 
 BankFormSet = forms.formset_factory(BankRowForm, extra=1, can_delete=True)
+
+
+class PartnerForm(forms.Form):
+    seller_name = text("Név", limit=255)
+    seller_taxpayer = text("Adószám (törzsszám)", limit=8, numeric=True, pattern=TAXPAYER_PATTERN, hint="Pontosan 8 számjegy.")
+    seller_vat = text("ÁFA-kód", limit=1, numeric=True, pattern=VAT_PATTERN, hint="Egy számjegy 1 és 5 között.")
+    seller_county = text("Megyekód", limit=2, numeric=True, pattern=COUNTY_PATTERN, hint="Pontosan 2 számjegy.")
+    seller_country = text("Országkód", limit=2, pattern=COUNTRY_PATTERN, hint="Két nagybetű, például HU.")
+    seller_postal = text("Irányítószám", limit=10, pattern=POSTAL_PATTERN, hint="3–10 karakter; kezdő és záró nagybetű vagy számjegy.")
+    seller_city = text("Település", limit=255)
+    seller_address = text("Többi címadat", limit=255)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for key in ("seller_vat", "seller_county", "seller_country", "seller_postal", "seller_city", "seller_address"):
+            self.fields[key].required = False

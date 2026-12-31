@@ -16,7 +16,7 @@ from browser_check import ROOT, csrf, login, screen, start, stop, tab_to
 
 os.environ["OPENPYXL_LXML"] = "False"
 sys.path.insert(0, str(ROOT))
-from gazda.tests.nav_fixtures import SENTINEL, header, item, series, xlsx
+from gazda.tests.nav_fixtures import PROFILE, SENTINEL, header, item, series, xlsx
 
 PASSWORD = "MintaJelszo005"
 ARCHIVE = "/adozas/szamla-import/"
@@ -98,8 +98,11 @@ def scenario(browser, width, base, output):
         assert request(p, base, ARCHIVE + "feltoltes/", "POST", {}, protected=False).status == 403
         assert request(p, base, ARCHIVE + "feltoltes/", "PUT").status == 405
         assert request(p, base, ARCHIVE + "import/", "POST", {}).status == 400
-        archive_a = xlsx(items=[item(), item(line_number="2", description="Régi külön sor")])
-        archive_b = xlsx([header(seller_name="Későbbi fejléc")])
+        matching_item = dict(buyer_taxpayer=PROFILE["taxpayer_id"])
+        archive_a = xlsx(items=[item(**matching_item),
+                                item(line_number="2", description="Régi külön sor", **matching_item)])
+        archive_b = xlsx([header(seller_name="Későbbi fejléc", buyer_taxpayer=PROFILE["taxpayer_id"],
+                                 buyer_vat=PROFILE["vat_code"], buyer_county=PROFILE["county_code"])])
         bad = xlsx(items=[item(line_number=0)])
         upload(p, [("minta.xlsx", archive_a), ("minta.xlsx", archive_b), ("hibas.xlsx", bad)])
         expect(p.get_by_role("status")).to_contain_text("3 fájl az archívumba került")
@@ -138,6 +141,12 @@ def scenario(browser, width, base, output):
         p.goto(base + ARCHIVE)
         imported(p, [newer])
         expect(p.get_by_text("Sikeres import: 1 fejléc, 1 tétel.")).to_be_visible()
+        p.get_by_text("Figyelmeztetések (1)").click()
+        expect(p.get_by_text("Munkalap: Tétel adatok · Sor: 2 · Mező: Vevő adószáma (törzsszám)",
+                             exact=False)).to_contain_text("A vevő törzsszáma hiányzik vagy eltér")
+        expect(p.get_by_text("A vevő adószáma hiányzik vagy eltér", exact=False)).to_have_count(0)
+        screen(p)
+        p.screenshot(path=output / f"import-tetel-figyelmeztetes-{width}.png", full_page=True)
         delete(p.get_by_role("row").filter(has=p.get_by_role("link", name=f"{old}. fájl letöltése")))
         assert request(p, base, ARCHIVE + f"{old}/letoltes/").status == 404
         p.goto(base + detail_path)
@@ -165,6 +174,9 @@ def scenario(browser, width, base, output):
         assert "Ez a törzsszám már szerepel" in " ".join(
             p.locator(f"#{key}").inner_text() for key in described)
         screen(p)
+        p.goto(base + auto_partner_path)
+        p.get_by_role("button", name="Mentés").click()
+        expect(p.get_by_role("link", name="Későbbi fejléc")).to_be_visible()
         p.goto(base + auto_partner_path)
         p.get_by_label("Név:", exact=True).fill("Kézi javítás")
         p.get_by_role("button", name="Mentés").click()

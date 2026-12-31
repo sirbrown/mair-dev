@@ -11,6 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, close_old_connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from openpyxl.workbook.defined_name import DefinedName
 
 from gazda.account_views import confirmation
 from gazda.invoice_import import (MAX_EXPANDED, MAX_FILE, MAX_MEMBERS, MAX_ROWS, NUMBERS, ImportIssue,
@@ -230,6 +231,115 @@ class MAIR005(TestCase):
         for fragment in ("<td>0", "<td>Nem", "<td>–", "2026-02-01"):
             self.assertContains(detail, fragment)
 
+    def test_buyer_warnings_independent_at_item_and_header_level(self):
+        matching = dict(buyer_taxpayer=PROFILE["taxpayer_id"], buyer_vat=PROFILE["vat_code"],
+                        buyer_county=PROFILE["county_code"])
+        source = xlsx([header(**matching)], [
+            item(buyer_taxpayer=f" {PROFILE['taxpayer_id']} "),
+            item(line_number="2", buyer_taxpayer="00220022"),
+            item(line_number="3", buyer_taxpayer=None),
+        ])
+        result = self.run_file(archive(self.profile, source), follow=True)
+        self.assertContains(result, "Sikeres import: 1 fejléc, 3 tétel.")
+        self.assertContains(result, "Figyelmeztetések (2)")
+        for row in (3, 4):
+            self.assertContains(result, f"Munkalap: {ITEM_SHEET} · Sor: {row} · Mező: {ITEM[1].label}")
+        self.assertNotContains(result, "A vevő adószáma hiányzik")
+        self.assertEqual(list(InvoiceItem.objects.order_by("line_number").values_list("buyer_taxpayer", flat=True)),
+                         [PROFILE["taxpayer_id"], "00220022", None])
+
+        source = xlsx(items=[item(buyer_taxpayer=PROFILE["taxpayer_id"])])
+        result = self.run_file(archive(self.profile, source), follow=True)
+        self.assertContains(result, "Sikeres import: 1 fejléc, 1 tétel.")
+        self.assertContains(result, "Figyelmeztetések (1)")
+        self.assertContains(result, f"Munkalap: {HEADER_SHEET} · Sor: 2 · Mező: Vevő adószáma")
+        self.assertNotContains(result, "A vevő törzsszáma hiányzik")
+
+        before = business_state()
+        bad = xlsx([header(**matching)], [item(buyer_taxpayer="nem törzsszám")])
+        result = self.run_file(archive(self.profile, bad), follow=True)
+        self.assertContains(result, f"Munkalap: {ITEM_SHEET} · Sor: 2 · Mező: {ITEM[1].label}", status_code=400)
+        self.assertNotContains(result, "Sikeres import", status_code=400)
+        self.assertEqual(business_state(), before)
+
+    def test_partner_validation_precedes_all_business_writes(self):
+        archive_import(self.profile)
+        before = business_state()
+        for seller in ("00056789", "00012345"):
+            for field, value in (("seller_country", "hu"), ("seller_postal", "1"),
+                                 ("seller_vat", "6"), ("seller_name", "n" * 256)):
+                with self.subTest(seller=seller, field=field):
+                    source = xlsx([
+                        header(invoice_number="Új jó számla", seller_taxpayer="00045678"),
+                        header(seller_taxpayer=seller, **{field: value}),
+                    ], [item(invoice_number="Új jó számla", seller_taxpayer="00045678"),
+                        item(seller_taxpayer=seller)])
+                    count = InvoiceArchive.objects.count()
+                    self.assertEqual(self.upload(file(source)).status_code, 302)
+                    self.assertEqual(InvoiceArchive.objects.count(), count + 1)
+                    uploaded = InvoiceArchive.objects.latest("pk")
+                    result = self.run_file(uploaded, follow=True)
+                    label = next(col.label for col in HEADER if col.key == field)
+                    self.assertContains(result, f"Munkalap: {HEADER_SHEET} · Sor: 3 · Mező: {label}", status_code=400)
+                    self.assertNotContains(result, "Sikeres import", status_code=400)
+                    self.assertEqual(business_state(), before)
+                    uploaded.refresh_from_db()
+                    self.assertEqual(uploaded.content, source)
+
+        source = xlsx([header(seller_name="Gépi frissítés", seller_postal="AB-12", seller_country=None)])
+        uploaded = archive_import(self.profile, source)
+        partner = Partner.objects.get()
+        self.assertEqual(partner.seller_name, "Gépi frissítés")
+        self.assertIsNone(partner.seller_country)
+        path = reverse("partner_edit", args=[partner.pk])
+        edit = self.client.get(path)
+        unchanged = {
+            bound.name: bound.value() or "" for bound in edit.context["form"]
+        }
+        self.assertEqual(self.client.post(path, unchanged).status_code, 302)
+        partner.refresh_from_db()
+        self.assertTrue(partner.manual)
+        self.assertEqual(partner.seller_postal, "AB-12")
+        self.assertEqual(Invoice.objects.get().seller_postal, "AB-12")
+        self.assertEqual(uploaded.content, source)
+
+        # A védett partnerhez nem írunk: a számlán a forrásérték megmarad.
+        archive_import(self.profile, xlsx([header(seller_country="hu", seller_postal="1")]))
+        partner.refresh_from_db()
+        invoice = Invoice.objects.get()
+        self.assertEqual((invoice.seller_country, invoice.seller_postal), ("hu", "1"))
+        self.assertEqual((partner.seller_country, partner.seller_postal), (None, "AB-12"))
+
+    def test_defined_names_are_only_direct_internal_ranges(self):
+        def workbook(definition, local=False):
+            def edit(book):
+                target = book[HEADER_SHEET] if local else book
+                target.defined_names.add(DefinedName("Proba", attr_text=definition))
+            return xlsx(edit=edit)
+
+        archive_import(self.profile)
+        before = business_state()
+        for definition, local in (("SUM(1,2)", False), ("1+2", True), ("$A$1+$B$2", False),
+                                  ("'[külső.xlsx]Minta'!$A$1", True)):
+            with self.subTest(definition=definition, local=local):
+                source = workbook(definition, local)
+                count = InvoiceArchive.objects.count()
+                denied = self.upload(file(source))
+                self.assertContains(denied, "Képlet, makró, külső vagy aktív hivatkozás", status_code=400)
+                self.assertEqual(InvoiceArchive.objects.count(), count)
+                self.assertEqual(business_state(), before)
+                result = self.run_file(archive(self.profile, source), follow=True)
+                self.assertContains(result, "Képlet, makró, külső vagy aktív hivatkozás", status_code=400)
+                self.assertNotContains(result, "Sikeres import", status_code=400)
+                self.assertEqual(business_state(), before)
+
+        for local in (False, True):
+            with self.subTest(local=local):
+                source = workbook(f"'{HEADER_SHEET}'!$A$1:$B$3,'{ITEM_SHEET}'!$1:$2", local)
+                self.assertEqual(self.upload(file(source)).status_code, 302)
+                result = self.run_file(InvoiceArchive.objects.latest("pk"), follow=True)
+                self.assertContains(result, "Sikeres import: 1 fejléc, 1 tétel.")
+
     def test_validation_atomic_order_and_replace(self):
         original = archive_import(self.profile, xlsx(items=[item(), item(line_number="2")]))
         before = business_state()
@@ -348,6 +458,8 @@ class MAIR005(TestCase):
                 return ["HU", "DE", "AT"][n]
             if column.kind == "currency":
                 return ["EUR", "HUF", "USD"][n]
+            if column.key == "seller_postal":
+                return ["MINTA-Z", "MINTA-B", "MINTA-A"][n]
             return ["minta-Z", "minta-B", "minta-A"][n]
 
         headers = [{column.key: sample(column, n) for column in HEADER} for n in range(3)]

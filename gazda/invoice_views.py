@@ -18,7 +18,7 @@ from django.utils.http import content_disposition_header
 
 from .apps import DECIMAL_COLLATION
 from .error_tracking import mark_error
-from .forms import text
+from .forms import PartnerForm
 from .invoice_import import (MAX_FILE, MAX_FILES, MAX_TOTAL, NUMBERS, ImportIssue,
                              Location, validate_package, convert, read_import, save_import)
 from .invoice_schema import HEADER, ITEM, PARTNER
@@ -347,22 +347,6 @@ def invoice_delete(request, invoice):
     return deletion(request, invoice, "Számla töröltnek jelölése", "invoice_list",
                     lambda: Invoice.objects.filter(profile=request.tax_profile, pk=invoice.pk)
                     .update(isDeleted=True))
-
-
-class PartnerForm(forms.Form):
-    seller_name = text("Név", limit=255)
-    seller_taxpayer = text("Adószám (törzsszám)", limit=8, numeric=True, pattern=r"\A[0-9]{8}\Z", hint="Pontosan 8 számjegy.")
-    seller_vat = text("ÁFA-kód", limit=1, numeric=True, pattern=r"\A[0-9]\Z", hint="Pontosan 1 számjegy.")
-    seller_county = text("Megyekód", limit=2, numeric=True, pattern=r"\A[0-9]{2}\Z", hint="Pontosan 2 számjegy.")
-    seller_country = text("Országkód", limit=2, pattern=r"\A[A-Z]{2}\Z", hint="Két nagybetű, például HU.")
-    seller_postal = text("Irányítószám", limit=10, pattern=r"\A[A-Z0-9][A-Z0-9 \t\n\r-]{1,8}[A-Z0-9]\Z", hint="3–10 karakter; kezdő és záró nagybetű vagy számjegy.")
-    seller_city = text("Település", limit=255)
-    seller_address = text("Többi címadat", limit=255)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for key in ("seller_vat", "seller_county", "seller_country", "seller_postal", "seller_city", "seller_address"):
-            self.fields[key].required = False
 
 
 def partner_list(request):

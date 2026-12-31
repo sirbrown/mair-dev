@@ -34,6 +34,7 @@ def main():
                           buyer_vat=PROFILE["vat_code"], buyer_county=PROFILE["county_code"])
                    for i in range(500)]
         articles = ({"invoice_number": sheet["invoice_number"], "seller_taxpayer": sheet["seller_taxpayer"],
+                     "buyer_taxpayer": PROFILE["taxpayer_id"],
                      "line_number": n, "quantity": "-0.0000001", "description": "Szintetikus minta"}
                     for sheet in headers for n in range(1, 101))
         source = xlsx(headers, articles)
