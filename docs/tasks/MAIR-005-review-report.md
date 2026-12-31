@@ -49,3 +49,30 @@ Az előírt próbákon túl két, a tesztkészletből hiányzó esetet igazoltam
 ## Határok és következő lépés
 
 A forrásminta magánjellegű helyi szerkezeti szemléje a két lap és 39 (38 + opcionális), illetve 36 oszlop címének egyezését igazolta. Az alkalmazáspróbák kizárólag mesterséges adatokkal futottak. Ideiglenes környezet, képek és próbaadatok eltávolítva. Képernyőolvasó hangkimenetét, éles integrációt és külső CI-t nem vizsgáltam. A fejlesztő javítsa F-01 és F-02 eseteit, a tervező tisztázza K-01-et; az új kódazonosítón ismételt független ellenőrzés szükséges. Ez nem kiadási engedély.
+
+---
+
+## Ismételt független ellenőrzés – 2026-12-31, Budapest
+
+**Aktuális döntés: Továbbadható a következő ellenőrzési kapura (Pass for next gate).** F-01 és F-02 lezárva, K-01 teljesül. Nincs új igazolt akadály. A fenti döntés a korábbi kódra vonatkozott.
+
+- **Ellenőr:** web-reviewer. MAIR-005, dev/mair-round2, 0.2.0-dev. Összevetés: `f9d5a67` → `d91467372fe405a03cdec107fc1eba1ff33efc51`. [Javítási átadás](MAIR-005-builder-handoff.md) @ `389cc648cbf2ebf6397dbd02872bc57fa03c04d8`; dokumentáció @ `6c9c0b8`. A javítás óta nincs alkalmazás- vagy tesztkódváltozás.
+- **Alap:** a fent rögzített `3c08e985` követelmény Gitből olvasva, a `5127cb5` v1.0 feladat és szülőterv változatlan. Az [AC3 Ready v1.1 pontosítás](MAIR-005-addendum.md) @ `2659da299bd0e34d9712beac01e9f7b5aacfed85` önálló tételszintű összevetést ír elő, nem enyhíti az eredeti feltételeket.
+
+### Elfogadási feltételek és megállapítások
+
+| Pont | Minősítés | Megismételt ellenőrzés |
+|---|---|---|
+| AC1 | Igazolt | Django végpontpróbák és Chromium: szerepek, vendég, profilhiány, idegen és kevert azonosítók, CSRF, metódusok, profilok közötti elkülönítés. |
+| AC2 | Igazolt – F-01 lezárva | Archív életciklus, kettős név, üres állapotok, bájtegyezés, határok és hibás csomagok. A közös névszűrő csak belső tartományalakokat enged. Saját SUM és AVERAGE névképlet: feltöltés és előre eltárolt példány importja egyaránt 400, előbbinél nincs új archívum, egyiknél sincs üzleti változás. A regresszió külön munkalapszintű nevekre és megengedett tartományokra is lefutott. |
+| AC3 | Igazolt – K-01 lezárva | 38+36 mező, oszlopcsere, módosító, deviza, pontos számok, dátum és hiányértékek. Saját öt tételnél egyező fejléccel pontosan a 2., 4., 6. fizikai sorra jelzett; a két hiány NULL, az eltérés megmaradt. Fordított esetben csak fejlécjelzés. Chromium mindkét szélességen együtt mutatta a sikert és a 2. tétellapi sor figyelmeztetését; hibás sorszámnál sor- és mezőhiba. |
+| AC4 | Igazolt | Séma-, kulcs-, kapcsolat- és íráshibák visszagörgetése, párhuzamos ismétlés, vegyes köteg és törölt számla rövidebb tétellistás helyreállítása. Saját ötszámlás fájlban az utolsó fejléc hibás ország- és irányítószáma miatt 400, jelzés a 6. sorra, változatlan számlák, tételek, partnerek és archív bájtok. |
+| AC5 | Igazolt – F-02 lezárva | A mentés előtt a PartnerForm ellenőriz, még az első üzleti írás előtt. Hibás gépi létrehozás és frissítés elutasítva; érvényes gépi partner változtatás nélkül visszamenthető. Kézi védelem, duplikáció, törlés, változatlan számlakép, kaszkád, keresés, mind a 74 mező kétirányú rendezése, lapozás és részletek rendben. |
+| AC6 | Igazolt – F-03 átadási adminisztráció | Billentyűzet, fókusz, címkék, hibák akadálymentes jelölése, aktuális menü, belső görgetés, oldalszélesség, verzió és naplójelzők rendben. A változásnapló 0.2.0-dev bejegyzése és kódhivatkozása elkészült; a véglegesítés alább. |
+
+### Futtatás, korlátok és átadás
+
+- Helyi Debian Linux, Python 3.13.5, Django 5.2.20, SQLite, Chromium 156.0.8078.159. A kód Git-archívumából új virtuális környezet a két függőséglistával, elkülönített adatbázis, napló, helyi levéltár és új titkok. Az eredeti munkafüzetből csak a két lap és a 39 (38 + opcionális), illetve 36 oszlop szerkezeti egyezését ellenőriztem helyben. Minden alkalmazáspróba szintetikus.
+- `pip check`, `python manage.py migrate --noinput`, `check`, `makemigrations --check --dry-run`: rendben. `python manage.py test`: **57/57**, 95,374 s. Mindkét böngészőszkript (`browser_check.py`, `browser_check_mair005.py`) 360 és 1280 px-en sikeres. A külön Django-klienspróbában a localhost fejlécet a gazdaszűrő elutasította; az engedélyezett 127.0.0.1 címmel mindhárom ellenpróba sikeres, beállításmódosítás nélkül.
+- `bash scripts/mair005_migration_check.sh`: üres és korábbi adatbázis, változatlan fiók és profil, visszaállított másolat régi kóddal sikeres. `python scripts/mair005_benchmark.py`: 500 fejléc, 50 000 tétel, 1 partner; archiválás 13,653 s, import 48,361 s (28,833 + 19,528 s), csúcs RSS 124,7 MiB, SQLite 7,6 MiB. Egyszeri, más próbákkal párhuzamos mérés.
+- Az ideiglenes példányt és bizonyítékait eltávolítottam. Nem volt külső CI, éles integráció, külső levél vagy képernyőolvasós hangpróba. **F-03:** a koordinátor az átadás előtt véglegesítse a változásnapló dátumát, állapotát és azonosítóit. Ez a döntés nem összevonási vagy kiadási engedély.
