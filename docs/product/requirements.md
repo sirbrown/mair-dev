@@ -322,7 +322,7 @@ REQ-006-04. Valamennyi bevallásadat gazdálkodói profilhoz kötött, meglévő
 
 **REQ-007**:  
 Funkció: Partnernyilvántartás  
-Helye a menürendszerben: Adózás \-\> Partnernyilvántartás  
+Helye a menürendszerben: Adózás / Partnernyilvántartás  
 Jogosultsági szint: User  
 Leírás:  
 A MAIR saját nyilvántartásban (adatbázisban) tárolja a REQ-003 követelmény alapján betöltött fejléc számlaadatokból a következőket:
