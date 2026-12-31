@@ -278,8 +278,12 @@ A bevallás neve: BEV\_J04. Információk a bevallással kapcsolatban:
 - régi ABEV kitöltő programhoz használható nyomtatvány: [https\://nav.gov.hu/nyomtatvanyok/letoltesek/nyomtatvanykitolto\_programok/nyomtatvanykitolto\_programok\_nav/bev\_j04](https://nav.gov.hu/nyomtatvanyok/letoltesek/nyomtatvanykitolto_programok/nyomtatvanykitolto_programok_nav/bev_j04)  
 - új, ONYA felületen kitölthető nyomtatvány (a MAIR a bevallás adatmezőrie vonatkozó követelményeket ezen dokumentum alapján állapítja meg): [https\://webnyk-public.nav.gov.hu/templatestore/usersmanual/BEV\_J04/32.9/BEV\_J04\_ONYA\_20260930.pdf?2.0.71](https://webnyk-public.nav.gov.hu/templatestore/usersmanual/BEV_J04/32.9/BEV_J04_ONYA_20260930.pdf?2.0.71)
 
+A kitöltési útmutatók elérhetők itt is: 
+- docs\\bev\_j04\\BEV\_J04\_ONYA\_20260930.pdf
+- docs\\bev\_j04\\BEV\_J04\_Kitöltési\_útmutató\_ÁNYK.pdf
 
-  REQ-006-01. Bevallás létrehozása
+
+REQ-006-01. Bevallás létrehozása
 
 A User megadhatja a bevallási időszakot a kezdő és záró év és hónap megadásával. A bevallási időszak éves, negyedéves vagy havi lehet (p. 2025.01-12 vagy 2025.01-03 vagy 2025.05-05). Ezt követően a User létrehozhatja a bevallást egy gombnyomással. Feltételek:
 
@@ -311,7 +315,7 @@ A MAIR a bevallásban a használati nyilvántartás alapján szerepelteti a föl
 Minta bevallás xml fájl: docs\\bev\_j04\\BEV\_J04.xml  
 Ez az ONYA nyomtatványról készített adat export, ebben minta adatok szerepelnek és csak a xml felépítésének szemléltetésére szolgál.
 
-Egy 2023. évre már az adóhatóságnak beadott bevallás XML állománya éles adatokkal: docs\\bev\_j04\\2023\_BEV\_J04.xml
+Egy 2023. évre már az adóhatóságnak beadott bevallás XML állománya éles adatokkal: docs\\bev\_j04\\2023\_BEVJ04.xml
 Ez az állomány éles adatokat tartalmaz, amely alkalmas a számítások és az összefüggések ellenőrzésére.
 
 
