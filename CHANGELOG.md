@@ -3,6 +3,15 @@
 A dátum a helyi fejlesztői változat független ellenőrzésének napja. A bejegyzés nem jelent éles kiadást.
 A „Kód” az átadott alkalmazás utolsó kódcommitja; a feladatazonosító az ellenőrzési jegyzőkönyvre mutat.
 
+## 0.2.0-dev – ellenőrzés alatt
+
+- **Adózás / Számla import:** a teljes bejövő NAV XLSX feltöltése és kijelölt fájlok importja külön művelet. Az eredeti fájl letölthető; törlése nem törli a számlákat. Hibás fájlból sem számla, sem partner nem módosul.
+- **Számlák:** keresés, rendezés, tételnézet, logikai törlés. Újraimportkor az azonos számla visszaáll és teljes tétellistája cserélődik. Eltérő vagy hiányzó vevői törzsszámnál a tételsor is figyelmeztetést kap.
+- **Partnernyilvántartás:** profilonkénti kezelés, a kézi javítások megőrzésével. A névhez rendelt képleteket kiszűrjük, a gépi partnerre is a szerkesztő ellenőrzései érvényesek.
+- **Frissítés:** függőségek telepítése és migráció a README szerint. NAV API és bevallás még nincs.
+
+[MAIR-005](docs/tasks/MAIR-005-review-report.md) · Kód: `d914673` · Független ellenőrzés folyamatban.
+
 ## 0.1.2-dev – 2026-12-31
 
 - **Hibanapló:** a várt és váratlan hibák azonosító alapján visszakereshetők. A napló a technikai okot is rögzíti, a jelszavak és meghívólinkek nélkül.
