@@ -1,5 +1,7 @@
 # MAIR — helyi gazdálkodói fiók
 
+[Fejlesztési változásnapló](CHANGELOG.md) – verziónkénti változások és ellenőrzések. Minden új tesztváltozat átadása előtt frissítendő.
+
 A MAIR kezeli az első Admin fiókot, az önkiszolgáló User-regisztrációt, az Admin-meghívást,
 a fiókok életciklusát és a fiókonként elkülönített, szerkeszthető gazdálkodói profilt. Kizárólag helyi
 HTTP fejlesztői használatra készült; nem éles telepítési útmutató.
