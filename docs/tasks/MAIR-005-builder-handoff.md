@@ -45,3 +45,20 @@ python scripts/mair005_benchmark.py
 A Django-futásban **54/54 teszt** sikerült. A korábbi és új Chromium-próba is sikerült 360 és 1280 képponton. A sémavizsgálat nem mutatott hiányzó migrációt. A `0004` üres SQLite-on és a `f9d5a67` alatt létrehozott szintetikus adatbázison is felment; a korábbi fiók/profil mezőről mezőre változatlan maradt. Visszaállításkor a leállított kiszolgáló frissítés előtti másolatát kell a korábbi kóddal indítani. A szintetikus próbában a régi kóddal belépés és profilmegnyitás sikerült, adatvesztő visszamigrálás nélkül. A mentés az archivált fájlokat is tartalmazza; csak privát helyen tárolható.
 
 A NAV-minta csak helyi szerkezetellenőrzés forrása volt; a tesztek és képernyőképek önállóan generált mintákat használnak. Nincs éles teszt vagy külső levélküldés. Az átadás nem független jóváhagyás: az ellenőrtől különösen a profilizoláció, a számok pontossága, a fájlonkénti visszagörgetés és a mobil/billentyűzetes használat megismétlését kérem.
+
+## Javítási átadás — F-01, F-02 és K-01 (2026-12-31)
+
+**Kód:** `d91467372fe405a03cdec107fc1eba1ff33efc51` · **Szerződés:** v1.0 változatlan, AC3 [Ready v1.1 kiegészítés](MAIR-005-addendum.md) @ `2659da299bd0e34d9712beac01e9f7b5aacfed85` · **Kiindulás:** [független ellenőrzés](MAIR-005-review-report.md) @ `22c0a9b`.
+
+| Pont | Javítás és felülvizsgálati támpont |
+|---|---|
+| AC2 / F-01 | A közös csomagellenőrzés feltöltéskor és az archivált példány újraellenőrzésekor is tiltja a számított és külső névdefiníciókat. A közvetlen belső A1-hivatkozás és tartományegyüttes engedélyezett. Az automatizált próba globális és munkalapszintű neveket ellenőriz, elutasításkor összeveti az üzleti állapotot, feltöltéskor az archívumszámot is. |
+| AC4, AC5 / F-02 | Az import a partnerűrlap mezőszabályait alkalmazza a gépi létrehozás és frissítés előtt; a profil és partner formátummintái közösek. Hiba esetén a forrás munkalapja, sora és oszlopa látható, az egész fájl üzleti állapota és archív bájtjai változatlanok. A kézzel védett partnerhez továbbra sem írunk, így ilyen esetben az eladó forrásértékei megmaradnak a számlán. Érvényes gépi partner módosítás nélküli kézi mentését a Django és a Chromium is ellenőrzi. |
+| AC3 / K-01 | Az önálló tételszintű ellenőrzés csak a normalizált törzsszámot hasonlítja a profilhoz. Egyező fejlécnél az eltérő és hiányzó tételekre soronként jelzés jár; a sikeres import megőrzi az eltérő értéket, illetve a NULL-t. Eltérő fejlécnél az egyező tételre nem jár jelzés. A formátumhiba továbbra is blokkol. |
+| AC1, AC6 | A jogosultsági és megjelenítési regressziókat a teljes tesztcsomag ellenőrzi. Az F-03 változásnapló a megrendelő hatáskörében, itt nem változott. |
+
+A két böngészőszkript új helyi környezetben, 360 és 1280 képponton futott; a pontos parancsok, eredmények és képek a [szintetikus bizonyítékok között](../evidence/MAIR-005/eredmenyek.md#javítási-ellenőrzés) találhatók. Az eredeti NAV-munkafüzetből csak a csomag szerkezetét vizsgáltuk helyben; a tesztek nem olvasták.
+
+**Adatkezelés és visszaállítás:** nincs új migráció vagy függőség, és nincs korábban tárolt partneradatot átíró lépés. A javítás előtti állapothoz sémavisszamigrálás nem kell; üzleti adat visszaállításához a frissítés előtti biztonsági másolat szükséges. A meglévő mentés-visszaállítási próba üres és korábbi szintetikus SQLite-adatbázissal sikeres.
+
+**Független ellenőrnek:** ismételje meg a névdefiníció feltöltési és archív importágát, a hibás késői partneradat miatt teljes egészében elutasított fájlt, valamint az egyező fejléc és eltérő tétel közös böngészőjelenetét.

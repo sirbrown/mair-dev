@@ -47,3 +47,21 @@ tételmezők többsége üres, hogy a ZIP-korlát külön ne lépjen működésb
 
 A képek kizárólag helyi, szintetikus nézeteket ábrázolnak. Nem tartalmaznak
 eredeti fájlt, adatbázist, nyers naplót vagy hitelesítő adatot.
+
+## Javítási ellenőrzés
+
+**Kód:** `d91467372fe405a03cdec107fc1eba1ff33efc51`. Helyi Linux, Python 3.13.5, Django 5.2.20, openpyxl 3.1.5, SQLite, Chromium 156.0.8078.159. Friss virtuális környezet a két requirements-fájlból; ideiglenes SQLite, helyi levélkönyvtár és napló, futásonként elkülönített beállítások. Minden próba saját szintetikus mintát használt.
+
+| Parancs | Eredmény |
+|---|---|
+| `python -m pip check` | Siker, nincs hibás függőség. |
+| `python manage.py migrate --noinput` · `python manage.py check` · `python manage.py makemigrations --check --dry-run` | Siker; meglévő séma, nincs új migráció vagy rendszerellenőrzési hiba. |
+| `python manage.py test` | 57 sikeres teszt, 0 hiba, 84,142 s. Az első futás jelezte a hibaválaszok státuszának téves tesztelvárását és a rendezési mintában lévő kisbetűs eladói irányítószámot; korrigált státuszelvárással és érvényes szintetikus irányítószámmal futott újra. A 74 mező rendezési ellenőrzése változatlan. |
+| `python scripts/browser_check.py --chromium "$(command -v chromium)" --output "$(mktemp -d)"` | Korábbi folyamatok: siker 360 és 1280 képponton. |
+| `python scripts/browser_check_mair005.py --chromium "$(command -v chromium)" --output "$(mktemp -d)"` | MAIR-005: siker 360 és 1280 képponton. A K-01 esetben együtt látható a sikeres import és a tételsorjelzés; a gépi partner módosítás nélküli mentése sikeres. |
+| `bash scripts/mair005_migration_check.sh` | Siker üres és korábbi szintetikus SQLite-tal. A korábbi fiók és profil mezőről mezőre változatlan. A frissítés előtti másolat a korábbi kóddal visszamigrálás nélkül működik. |
+| `python scripts/mair005_benchmark.py` | Siker: 500 fejléc, 50 000 tétel, 1 partner, 0 vevőjelzés. |
+
+A terheléspróbában a tételvevő a profilhoz illeszkedik. A szintetikus XLSX 1 204 875 bájt. A többi próba mellett futtatott egyetlen mérés: archiválás 16,642 s; olvasás és validálás 36,748 s; írási tranzakció 27,810 s; teljes import 64,558 s; csúcs RSS 125,0 MiB; SQLite archívummal együtt 7,6 MiB. Nem izolált teljesítmény-összehasonlítás és nem SLA.
+
+**K-01, sikeres import + lokalizált tételfigyelmeztetés:** [mobil, 360 px](import-tetel-figyelmeztetes-360.png) · [asztali, 1280 px](import-tetel-figyelmeztetes-1280.png). A képek szintetikus, helyi tesztoldalakról származnak. Nincs csatolt munkafüzet, adatbázis, nyers napló vagy hitelesítő adat.
