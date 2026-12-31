@@ -288,7 +288,7 @@ A User megadhatja a bevallási időszakot a kezdő és záró év és hónap meg
 - egy bevallás csak akkor hozható létre, ha a gazdálkodói profilt a User létrehozta és a bevallási időszakra legalább egy, a feltételeknek megfelelő számlát és egy földterületet tartalmaz az adatbázis,
 - a létrehozott bevallások gazdálkodó profilhoz kötöttek, a felhasználók nem láthatják másik gazdálkodó bevallásait.
 
-A bevallás elkészítéséhez felhasználható számlákat a User kiválasztja a bevallási időszakra vonatkozóan a rendszerben tárolt számlákból. A kiválasztásra használt felületen meg kell jeleníteni a számlák tételadatait is. A BEV\_J04 szerinti számlatípus (G, B, K, Z) kódját a User megadhatja, a kiválasztott számla alapesetben “G” típuskóddal kell figyelembe venni. A User ettől eltérő típust megadhat a kiválasztásnál.
+A bevallás elkészítéséhez felhasználható számlatételeket a User kiválasztja a bevallási időszakra vonatkozóan a rendszerben tárolt számlák közül. A BEV\_J04 szerinti számlatípus (G, B, K, Z) kódját a User megadhatja, a kiválasztott számla alapesetben “G” típuskóddal kell figyelembe venni. A User ettől eltérő típust megadhat a kiválasztásnál. A kiválasztott számlatételek adatait használja fel a MAIR a bevallás kitöltéséhez.
 
 A számla adómértékének megállapításához a számla kiállítási (számla kelte) dátumát kell figyelembe venni. 
 
@@ -310,6 +310,10 @@ A MAIR a bevallásban a használati nyilvántartás alapján szerepelteti a föl
 
 Minta bevallás xml fájl: docs\\bev\_j04\\BEV\_J04.xml  
 Ez az ONYA nyomtatványról készített adat export, ebben minta adatok szerepelnek és csak a xml felépítésének szemléltetésére szolgál.
+
+Egy 2023. évre már az adóhatóságnak beadott bevallás XML állománya éles adatokkal: docs\\bev\_j04\\2023\_BEV\_J04.xml
+Ez az állomány éles adatokat tartalmaz, amely alkalmas a számítások és az összefüggések ellenőrzésére.
+
 
 REQ-006-02. Bevallások kezelése  
 Az elkészített bevallásokat a User elnevezheti és törölheti.
