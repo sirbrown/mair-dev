@@ -298,6 +298,8 @@ A számla adómértékének megállapításához a számla kiállítási (száml
 
 A valorizált adómértékek és a mezőgazdaságban visszaigénylehető aómérték táblázata itt található: [https\://nav.gov.hu/ugyfeliranytu/adokulcsok\_jarulekmertekek/valorizalt-adomertekek/jovedeki-ado/ado-visszaigenyles/ado-visszaigenyles](https://nav.gov.hu/ugyfeliranytu/adokulcsok_jarulekmertekek/valorizalt-adomertekek/jovedeki-ado/ado-visszaigenyles/ado-visszaigenyles)
 
+A bevallás kitöltéséhez a rendszerben tárolt ingatlan alapnyilvántartás adatait a használati adatbázissal együtt kell használni. Ha egy ingatlanhoz egy adott időszakra használat van rögzítve, akkor a használt területet az alapnyilvántartásban az ingatlanhoz tartozó területnek akkora hányada, mint amennyi a használathoz rögzítve van. Pl. ha az ingatlan 1 ha 6000 m2 területű, és ehhez 7/16-od használati arány van rögzítve, mint termőterület, akkor a ténylegesen használt terület (a termőterület) nagysága 0 ha 7000 m2. A bevallásban a gázolaj felhasználásához ezt a mezőgazdasági területnagyságot lehet használni.
+
 A bevallás létrehozásakor a MAIR egy .xml formátumú fájlt hoz létre. Ezeket az állományokat a felhasználó kezelheti (lásd REQ-006-02.) és letöltheti (lásd REQ-006-03.).
 
 Az .xml fájl előállítása:  
